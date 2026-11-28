@@ -248,3 +248,10 @@ aek, 2026-11-28: "the air war is still using our old custom interface".
   `e2e-all.sh`. A video of a fight: `logs/e2e/interception/fight.mp4` (not committed).
 - **Not yet tried:** Aim, Dodge and Track in a fight (they need the Foundry's project and the items built); the panel's
   framing through EW's camera cuts the top of the countdown a little, to compare with EW.
+- **2026-11-28, later: the modules.** Aim, Dodge and Track may be used from the screen's start, in the intro too, as EW
+  allows (its playback clock stands at 0 until the intro ends); breaking off likewise. Journey `interception-modules`:
+  Foundry project 26, the techs and one of each module given by test aids, TRACK, AIM and DODGE clicked by their places
+  (reading them takes longer than a Scout's fight), the modules used gone from the stores. Passes; in `e2e-all.sh`. A no-UFO
+  campaign now and then: the three interception journeys run time for up to 40 days for a contact.
+- **Seen, the bright interior:** the person reproduced it only at one exact camera spot (zoom and position), so it is likely
+  the dynamic sun's shadow fading or culled at a distance, not the roof. Taken as information; not pursued now.

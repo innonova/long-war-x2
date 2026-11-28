@@ -3,7 +3,7 @@
 # EW's interception screen on its panel in Mission Control (UILWEWInterception): the fight played out by Long War's air
 # war, EW's STATUS REPORT, LEAVE REPORT back to Mission Control, the jet's damage in Long War's hangar.
 # A new campaign at EW's base (new-campaign.sh 1 --begin).
-until decisions|INTERCEPT|run 12|40
+until decisions|INTERCEPT|run 12|80
 click MISSION CONTROL
 waitsee CONTACT 15
 click SCRAMBLE INTERCEPTORS

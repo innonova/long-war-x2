@@ -1,0 +1,28 @@
+# EW's interception with its modules (Aim, Dodge, Track: Long War's Uplink Targeting, Defense Matrix, UFO Tracking): set up by
+# test aids (the Foundry's project 26, their techs, one of each in stores), a UFO met at BAL, Track and Aim clicked on EW's
+# screen during the fight (at BAL all three are allowed: Long War bars Aim when defensive, Dodge when aggressive), each
+# shown active, one of each used from stores. A new campaign at EW's base (new-campaign.sh 1 --begin).
+lw foundry done 26
+lw techdone 10
+lw techdone 45
+lw techdone 50
+lw give LWItem_IntConsumable_Hit 1
+lw give LWItem_IntConsumable_Dodge 1
+lw give LWItem_IntConsumable_Boost 1
+until decisions|INTERCEPT|run 12|80
+click MISSION CONTROL
+waitsee CONTACT 15
+click SCRAMBLE INTERCEPTORS
+see RAVEN-2
+key Enter
+expect UILWEWInterception
+# (At once, in the intro, as EW allows: a short fight may be over before later clicks.)
+# (By their places, EW's TRACK, AIM, DODGE under the panel: reading them each time is slower than a small UFO's fight.)
+at 824 949
+at 982 947
+at 1138 947
+shot active
+waitsee STATUS REPORT 60
+# (Track, the first clicked, always in the fight: its one module gone from the stores.)
+lwsee give LWItem_IntConsumable_Boost 0|held 0
+click LEAVE REPORT

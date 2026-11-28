@@ -402,16 +402,9 @@ function int TakeInFlight()
 function Use(int Kind)
 {
 	`log("LongWarX2: EW interception: use" @ Kind @ "at" @ Clock @ (bFighting ? "" : "(not fighting yet)"), , 'LongWarX2');
-	// (Breaking off during the intro too: as soon as the fight starts, at its first moment.)
-	if (Kind == 3 && !bFighting && !bResults && Act.Abort < 0)
-	{
-		Act.Abort = 0;
-		CallAS("SetAbortLabel", Strs(m_strAbortingMission));
-		CallAS("AbortAttempted");
-		Result = class'LWAirWar'.static.PlayBack(TheUfo, Jet, Stance, Shots, Act);
-		return;
-	}
-	if (!bFighting || bResults || Act.Abort >= 0)
+	// (In the intro too, at the fight's first moment, as EW's ActivateAimAbility and the others allow: its playback clock is 0
+	// until the intro ends.)
+	if (bResults || Act.Abort >= 0)
 		return;
 	switch (Kind)
 	{
