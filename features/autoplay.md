@@ -37,3 +37,16 @@ alien, and end missions both ways, so that what breaks shows up in the log rathe
 - **The bot played** 9 turns, 41 actions, none refused: moves, rifle and pistol shots, Suppression, a reload. Tuned after:
   it had preferred the pistol over the rifle (an "ability, not the plain shot" bonus); plain shots now score alike, the
   pistol a little lower.
+
+## Report (2026-11-28, a whole mission; the campaign runner)
+
+- **A whole mission won by the bot:** the Highway, 12 aliens, 20 turns, 194 actions, none refused (moves, rifle, pistol and
+  sniper shots, Suppression, four grenades at groups, reloads); then XCOM 2's mission summary.
+- **`tools/test/campaign-run.sh [months] [hours]`:** a new campaign, then game months of it: the base's time and upkeep
+  by the control port's `auto` (now with `-1`: stopping at each decision instead of resolving it), interceptions on EW's
+  interception screen (the Geoscape's `act` on a UFO now opens EW's screen with the best ready jet), missions through
+  XCOM 2's squad select and LAUNCH with the bot playing, the summary, the flight home, EW's debrief and the base, the
+  council's month on EW's screens. Crashes (the game not answering: its log kept, the game restarted, a new campaign),
+  soft locks (a screen that does not move, no new round for ten minutes: photographed, Esc), and at the end
+  `logs/campaign/<time>/report.md`: soft locks and crashes, the bot's refused actions, the log's errors and script
+  warnings without the known noise, the abilities used.

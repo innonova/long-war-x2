@@ -438,6 +438,9 @@ simulated function bool Act(int n)
 	}
 	if (ActionKind[n] == 1)
 	{
+		// On EW's interception screen with the best jet ready for it, at a balanced stance, where EW's screens are converted.
+		if (class'LWHangar'.static.BestFor(ActionIndex[n]) >= 0 && Intercept(ActionIndex[n], class'LWHangar'.static.BestFor(ActionIndex[n]), 1))
+			return true;
 		Air = Spawn(class'UILWInterception', Movie.Pres);
 		Air.bCampaign = true;
 		Air.StrategyUfo = ActionIndex[n];

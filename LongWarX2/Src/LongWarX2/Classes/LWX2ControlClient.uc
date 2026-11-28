@@ -4932,7 +4932,7 @@ function string ResolveDecision(int n, bool bWon, int Stance, optional bool bCap
  * fought (resolve), missions won at WinPct %; with bSatellites, a satellite bought whenever there is
  * the money and room in the uplinks (else the base grown for an uplink) and launched over the most
  * panicked country without one, and two interceptors kept at home. A line a decision, then the
- * Geoscape's summary line.
+ * Geoscape's summary line. WinPct below 0: stopped at the first decision instead (the campaign runner's).
  */
 function AutoPlay(int Hours, int WinPct, int Stance, bool bSatellites, out array<string> Out)
 {
@@ -4985,6 +4985,13 @@ function AutoPlay(int Hours, int WinPct, int Stance, bool bSatellites, out array
 		for (k = 0; k < Kinds.Length; k++)
 			if (Kinds[k] != 1 || class'LWHangar'.static.BestFor(Indexes[k]) >= 0)
 				break;
+		// (WinPct below 0: stop at the first decision instead, left for the player's screens: the campaign runner plays
+		// interceptions on EW's screen and missions with the bot, tools/test/campaign-run.sh.)
+		if (k < Kinds.Length && WinPct < 0)
+		{
+			Out.AddItem("day" @ S.Days() @ "stopped for decision" @ k @ "kind" @ Kinds[k] @ "index" @ Indexes[k] @ "|" @ Labels[k]);
+			break;
+		}
 		if (k < Kinds.Length)
 			Out.AddItem("day" @ S.Days() @ ResolveDecision(k, Rand(100) < WinPct, Stance, true));
 		// Research kept going: the quickest affordable tech when none is under way.
