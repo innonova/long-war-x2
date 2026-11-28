@@ -240,6 +240,6 @@ EW's, the results in `logs/` (not committed). Now:
   journeys whose `expect` word named two screens (now exact: `EWMainMenu`, `Armory_LWMainMenu`, `SoldierPromotion`).
 - **A fresh walk of the port** (14 room entries) matches the tree.
 - **A new journey, `room-screens`:** the memorial, hiring, the finances, pending requests and the bonuses dialog, which
-  the walk passed but no journey checked. 31 of the 59 screens are now checked by journeys. Not yet: the deeper screens
+  the walk passed but no journey checked. 34 of the 59 screens are now checked by journeys. Not yet: the deeper screens
   (labs past their list, officers, the repair bay, the council's month, the debrief and the screens of a mission's
   return, which only a played mission reaches).
