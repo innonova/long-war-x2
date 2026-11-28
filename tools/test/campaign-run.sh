@@ -20,7 +20,7 @@ field() { sed -n "s/.* $1=\([^ ]*\).*/\1/p" <<< " $2"; }
 key() { tools/test/on.sh "tools\\test\\key.ps1 $1 100" >/dev/null 2>&1; }
 click() { tools/test/on.sh "tools\\test\\click-label.ps1 \"$1\"" 2>&1 | tail -1; }
 shot() { tools/test/shot.sh "$out/$1.png" >/dev/null 2>&1; }
-start=$SECONDS; reports=0; missions=0; won=0; lost=0; intercepts=0; stuck=0; crashes=0; days=0
+start=$SECONDS; reports=0; missions=0; intercepts=0; stuck=0; stalemates=0; crashes=0; days=0
 
 fresh() {
   log "new campaign"
@@ -63,6 +63,8 @@ settle() {
   local st scr n=0
   while (( n++ < 12 )); do
     st=$(state); scr=$(field screen "$st")
+    # (In a mission nothing here is the strategy layer's to settle: Esc would only open the pause menu.)
+    [[ "$st" == *phase=tactical* && "$scr" != UIMissionSummary ]] && { softlock "settling inside a mission"; return; }
     case "$scr" in
       UILWEWHub|UILWGeoscape|UILWEWMissionControl) return 0 ;;
       UILWEWWorldReport) key Enter; sleep 3; click NEXT >/dev/null; sleep 2 ;;
@@ -110,6 +112,16 @@ mission() {
     [[ "$st" == *ended=1* || "$st" == *phase=strategy* ]] && break
     # (Again each time: a map loaded again, a restart, leaves a new world without the bot's actor on.)
     [[ "$(lw 'autoplay stats')" == "autoplay off"* ]] && lw "autoplay on" >/dev/null
+    # (Sixty of the bot's turns without an end: a stalemate (an objective it does not see, aliens out of reach) reported,
+    # photographed, and the mission ended by the test aid so the campaign goes on.)
+    if [[ "$(lw 'autoplay stats')" =~ turns\ ([0-9]+) ]] && (( BASH_REMATCH[1] > 60 )); then
+      stalemates=$((stalemates+1))
+      log "STALEMATE mission $missions ($label): 60 turns; $(lw 'autoplay stats' | cut -c1-200)"
+      shot "stalemate-$stalemates"
+      lw "autoplay off" >/dev/null; lw "win" >/dev/null
+      sleep 10
+      break
+    fi
     # (No new round for ten minutes: stuck.)
     if [[ "$(field round "$st")" != "$lastround" ]]; then lastround=$(field round "$st"); since=$SECONDS; fi
     if (( SECONDS - since > 600 )); then softlock "mission $missions: no new round for 10 minutes"; since=$SECONDS; fi
@@ -162,9 +174,9 @@ scp -q wingpu:lwx2-campaign.log "$out/Launch.log" 2>/dev/null
 {
   echo "# Campaign run $(basename "$out")"
   echo
-  echo "$reports council reports of $months, $missions missions, $intercepts interceptions, $stuck soft locks, $crashes crashes, in $(( (SECONDS - start) / 60 )) minutes."
+  echo "$reports council reports of $months, $missions missions, $intercepts interceptions, $stalemates stalemates, $stuck soft locks, $crashes crashes, in $(( (SECONDS - start) / 60 )) minutes."
   echo
-  echo "## Soft locks and crashes"; grep -E "SOFT LOCK|CRASH" "$out/run.log" || echo "none"
+  echo "## Stalemates, soft locks and crashes"; grep -E "STALEMATE|SOFT LOCK|CRASH" "$out/run.log" || echo "none"
   echo; echo "## The bot's refused actions"; grep -h "autoplay: .*FAILED" "$out"/Launch.log 2>/dev/null | sed 's/^\[[0-9.]*\] LongWarX2: LongWarX2: //' | sort | uniq -c | sort -rn | head -30 || true
   echo; echo "## Errors and script warnings (the known noise left out)"
   grep -hE "Error:|ScriptWarning|Accessed None|Assertion" "$out"/Launch.log 2>/dev/null | grep -vE "NetIndex|Redscreen|Corrupt texture|LoadAnIniFile|Missing bulk" | sed -E 's/^\[[0-9.]+\] //' | sort | uniq -c | sort -rn | head -40 || true

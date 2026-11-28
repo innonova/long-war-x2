@@ -50,3 +50,22 @@ alien, and end missions both ways, so that what breaks shows up in the log rathe
   soft locks (a screen that does not move, no new round for ten minutes: photographed, Esc), and at the end
   `logs/campaign/<time>/report.md`: soft locks and crashes, the bot's refused actions, the log's errors and script
   warnings without the known noise, the abilities used.
+
+## Report (2026-11-28 evening, the first campaign run; mission goals)
+
+- **The first unattended run** (`logs/campaign/20261128-1840/run.log`): three abduction missions won by the bot and played
+  back to the base, three interceptions on EW's screen, then a council rescue (Street Hurricane) where the bot killed every
+  alien and then overwatched for 634 turns: it knew nothing of the VIP. The runner then flailed in the pause menu.
+- **Mission goals for the bot:** with no alien to go for, a soldier goes to a VIP not yet XCOM's; the VIP goes to XCOM's
+  evac zone and evacuates (`Evac`); soldiers evacuate once no alien and no VIP is left; an objective's interaction
+  (`Interact…`) is used when nothing is in sight. A unit at its goal stays. Every unit that ends a turn idle says why.
+- **Fixed in the bot on the way:** `Evac` matched `PlaceEvacZone` (XCOM 2's flare: the bot moved the zone and chased it);
+  ability names compared case-blind (`EVAC`); abilities that do not roll to hit scored as sure shots (15 Suppressions a
+  mission); cover outweighed the goal with no alien left (the VIP shuffled between two covered tiles).
+- **Checked:** the Street Hurricane rescue (`tools/test/bot-mission.sh 13`) played through: the VIP reached, walked to the
+  Skyranger and evacuated, every alien dead, the mission won; with the aliens removed by the test aid the VIP part alone.
+- **The runner:** a mission past 60 of the bot's turns is reported as a STALEMATE (photographed) and ended by the test aid;
+  no Esc inside a mission.
+- **A question for the person:** Long War's soldiers, MECs and SHIVs have XCOM 2's evac flare (`PlaceEvacZone`), which EW
+  and Long War do not have (chat #1002).
+- `tools/test/bot-mission.sh [council id|-] [max turns] [killaliens]`: one mission with the bot.

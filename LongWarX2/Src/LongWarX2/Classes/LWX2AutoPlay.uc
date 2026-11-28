@@ -23,6 +23,8 @@ var array<name> UsedNames;
 var array<int> UsedCounts;
 var float IdleSince;
 var string LastLine;
+/** Why the last unit's Act found nothing (logged when a unit is done with action points left). */
+var string WhyIdle;
 
 const MaxActions = 4;
 /** A shot below this hit chance is passed over for moving or overwatch. */
@@ -119,6 +121,9 @@ function Step()
 		}
 		if (ActedCounts[k] >= MaxActions || !Act(Unit))
 		{
+			// (Why a unit with action points left does nothing, once a turn: a goal it does not see, no path.)
+			if (ActedCounts[k] < MaxActions)
+				Note(Unit, "done with" @ Unit.ActionPoints.Length @ "action points:" @ WhyIdle);
 			DoneIDs.AddItem(Unit.ObjectID);
 			continue;
 		}
@@ -143,8 +148,12 @@ function bool Act(XComGameState_Unit Unit)
 	local GameRulesCache_Unit Cache;
 	local array<StateObjectReference> Seen;
 
+	WhyIdle = "nothing applies";
 	if (!`TACTICALRULES.GetGameRulesCache_Unit(Unit.GetReference(), Cache))
+	{
+		WhyIdle = "XCOM 2 offers it no abilities (no rules cache)";
 		return false;
+	}
 	class'X2TacticalVisibilityHelpers'.static.GetAllVisibleEnemyUnitsForUnit(Unit.ObjectID, Seen);
 	if (Heal(Unit, Cache))
 		return true;
@@ -154,11 +163,62 @@ function bool Act(XComGameState_Unit Unit)
 		return true;
 	if (Seen.Length > 0 && Shoot(Unit, Cache, MinHit))
 		return true;
+	// (A mission's own goals: the VIP evacuating, soldiers out once no alien is left, an objective's interaction.)
+	// (Soldiers leave once no alien is left and no VIP is still to be got out; the VIP at once.)
+	if ((!Unit.IsSoldier() || (!AnyAlienAlive() && !VIPOnField())) && Named(Unit, Cache, "Evac", true))
+		return true;
+	if (Seen.Length == 0 && Named(Unit, Cache, "Interact"))
+		return true;
 	if (Unit.ActionPoints.Length > 0 && MoveOn(Unit, Seen.Length > 0))
 		return true;
 	if (Seen.Length > 0 && Shoot(Unit, Cache, 1))
 		return true;
 	return Named(Unit, Cache, "Overwatch") || Named(Unit, Cache, "HunkerDown");
+}
+
+static function bool AnyAlienAlive()
+{
+	local XComGameState_Unit U;
+
+	foreach `XCOMHISTORY.IterateByClassType(class'XComGameState_Unit', U)
+		if (U.GetTeam() == eTeam_Alien && U.IsAlive() && !U.bRemovedFromPlay && !U.GetMyTemplate().bIsCosmetic)
+			return true;
+	return false;
+}
+
+static function bool VIPOnField()
+{
+	local XComGameState_Unit U;
+
+	foreach `XCOMHISTORY.IterateByClassType(class'XComGameState_Unit', U)
+		if (U.IsAlive() && !U.bRemovedFromPlay && InStr(string(U.GetMyTemplateName()), "VIP") != INDEX_NONE)
+			return true;
+	return false;
+}
+
+/** The mission's own goal with no alien to go for: a VIP not yet XCOM's (a soldier is to reach them), else XCOM's evac zone
+ *  (the VIP to the Skyranger; the squad out). */
+function bool GoalTile(XComGameState_Unit Unit, out TTile Goal, out string GoalName)
+{
+	local XComGameState_Unit U;
+	local XComGameState_EvacZone Zone;
+
+	if (Unit.IsSoldier())
+		foreach `XCOMHISTORY.IterateByClassType(class'XComGameState_Unit', U)
+			if (U.IsAlive() && !U.bRemovedFromPlay && U.GetTeam() != eTeam_XCom && U.GetTeam() != eTeam_Alien && InStr(string(U.GetMyTemplateName()), "VIP") != INDEX_NONE)
+			{
+				Goal = U.TileLocation;
+				GoalName = "the VIP";
+				return true;
+			}
+	Zone = class'XComGameState_EvacZone'.static.GetEvacZone(eTeam_XCom);
+	if (Zone != none)
+	{
+		Goal = Zone.CenterLocation;
+		GoalName = "the evac zone";
+		return true;
+	}
+	return false;
 }
 
 static function X2AbilityTemplate TemplateOf(AvailableAction Action)
@@ -299,8 +359,10 @@ function bool Shoot(XComGameState_Unit Unit, GameRulesCache_Unit Cache, int Min)
 			if (Target == none || Target.GetTeam() != eTeam_Alien || !Target.IsAlive())
 				continue;
 			Hit = class'XComGameState_Ability'.static.LookupShotBreakdown(Unit.GetReference(), Target.GetReference(), Action.AbilityObjectRef, Breakdown);
+			// (An ability that does not roll to hit, Suppression and the like: a middling score, not a sure shot, or it crowds
+			// out the shots: 15 Suppressions in one mission.)
 			if (T.AbilityToHitCalc == none || X2AbilityToHitCalc_StandardAim(T.AbilityToHitCalc) == none)
-				Hit = 100;
+				Hit = 45;
 			if (Hit < Min)
 				continue;
 			// (A plain shot, the pistol's too, scores none extra; the weaker pistol a little less than the main weapon.)
@@ -326,7 +388,7 @@ static function bool IsPlainShot(name N)
 }
 
 /** An ability of that name (in part) with no target to choose, used if XCOM 2 allows it now. */
-function bool Named(XComGameState_Unit Unit, GameRulesCache_Unit Cache, string Part)
+function bool Named(XComGameState_Unit Unit, GameRulesCache_Unit Cache, string Part, optional bool bExact)
 {
 	local AvailableAction Action;
 	local X2AbilityTemplate T;
@@ -334,7 +396,7 @@ function bool Named(XComGameState_Unit Unit, GameRulesCache_Unit Cache, string P
 	foreach Cache.AvailableActions(Action)
 	{
 		T = TemplateOf(Action);
-		if (Action.AvailableCode == 'AA_Success' && T != none && InStr(string(T.DataName), Part) != INDEX_NONE)
+		if (Action.AvailableCode == 'AA_Success' && T != none && (bExact ? string(T.DataName) ~= Part : InStr(Caps(string(T.DataName)), Caps(Part)) != INDEX_NONE))
 			return Use(Unit, Action, 0, "");
 	}
 	return false;
@@ -354,6 +416,7 @@ function bool MoveOn(XComGameState_Unit Unit, bool bEnemiesSeen)
 	local vector Middle, P;
 	local float Score, BestScore, Dist, ToGoal;
 	local int dx, dy, Squad, Best;
+	local string GoalName;
 
 	World = `XWORLD;
 	Best = MaxInt;
@@ -372,10 +435,25 @@ function bool MoveOn(XComGameState_Unit Unit, bool bEnemiesSeen)
 			Nearest = Other;
 		}
 	}
-	if (Nearest == none || Squad == 0)
+	if (Squad == 0)
+	{
+		WhyIdle = "no squad";
 		return false;
+	}
 	Middle /= Squad;
-	Goal = Nearest.TileLocation;
+	if (Nearest != none && Unit.IsSoldier())
+		Goal = Nearest.TileLocation;
+	else if (!GoalTile(Unit, Goal, GoalName))
+	{
+		WhyIdle = "no goal (no alien, VIP or evac zone)";
+		return false;
+	}
+	// (At the mission's goal already, within a tile of it: stay; its ability, Evac, comes from the rules above.)
+	if ((Nearest == none || !Unit.IsSoldier()) && Abs(Unit.TileLocation.X - Goal.X) <= 1 && Abs(Unit.TileLocation.Y - Goal.Y) <= 1)
+	{
+		WhyIdle = "at" @ GoalName;
+		return false;
+	}
 	BestScore = -1000000;
 	for (dx = -12; dx <= 12; dx += 2)
 		for (dy = -12; dy <= 12; dy += 2)
@@ -388,11 +466,14 @@ function bool MoveOn(XComGameState_Unit Unit, bool bEnemiesSeen)
 				continue;
 			P = World.GetPositionFromTileCoordinates(T);
 			ToGoal = VSize(P - World.GetPositionFromTileCoordinates(Goal)) / 96.0;
-			Score = bEnemiesSeen ? -Abs(ToGoal - 8) * 4 : -ToGoal * 4;
+			Score = (bEnemiesSeen && Nearest != none) ? -Abs(ToGoal - 8) * 4 : -ToGoal * 4;
 			Dist = VSize(P - Middle) / 96.0;
-			if (Dist > 6)
+			// (Near the squad while fighting; free to go once the goal is the mission's own.)
+			if (Dist > 6 && Nearest != none)
 				Score -= (Dist - 6) * 3;
-			if (World.GetCoverPointAtFloor(P, Cover))
+			// (Cover only while there is an alien to hide from: else it outweighs the goal, the VIP shuffling between two
+			// covered tiles short of the evac zone.)
+			if (Nearest != none && World.GetCoverPointAtFloor(P, Cover))
 				Score += (Cover.Flags & 0x0F) != 0 ? ((Cover.Flags & 0xF0) == 0 ? 30 : 15) : 0;
 			if (Score <= BestScore)
 				continue;
@@ -403,7 +484,10 @@ function bool MoveOn(XComGameState_Unit Unit, bool bEnemiesSeen)
 			BestPath = Path;
 		}
 	if (BestPath.Length < 2)
+	{
+		WhyIdle = "no path toward" @ GoalName @ "at" @ Goal.X @ Goal.Y @ Goal.Z;
 		return false;
+	}
 	if (!XComTacticalController(GetALocalPlayerController()).GameStateMoveUnitSingle(XGUnit(Unit.GetVisualizer()), BestPath))
 	{
 		Failures++;
@@ -411,7 +495,9 @@ function bool MoveOn(XComGameState_Unit Unit, bool bEnemiesSeen)
 		return false;
 	}
 	T = BestPath[BestPath.Length - 1];
-	Note(Unit, "move" @ (BestPath.Length - 1) @ "tiles to" @ T.X @ T.Y @ T.Z @ (bEnemiesSeen ? "(aliens in sight)" : "toward" @ Nearest.GetMyTemplateName()), 'Move');
+	if (Nearest != none && Unit.IsSoldier())
+		GoalName = string(Nearest.GetMyTemplateName());
+	Note(Unit, "move" @ (BestPath.Length - 1) @ "tiles to" @ T.X @ T.Y @ T.Z @ (bEnemiesSeen ? "(aliens in sight)" : "toward" @ GoalName), 'Move');
 	return true;
 }
 
