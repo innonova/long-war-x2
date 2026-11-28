@@ -201,3 +201,14 @@ dialog, a gray market item, a craft's weapon and ship cards, the order dialog, t
 - **The vehicles tab's SHIV** now shows EW's description and "1 Barracks Capacity" (XGItemTree's ItemTypeSummary,
   XGFacility_Engineering's m_strCostBarracks); **the Motion Tracker** its description (Long War's text lacks its closing
   quote, which the words generator now allows; it had shown "Error! LWSmall_222 has no BriefSummary!").
+
+## Report (2026-11-28, the manufacture dialog's spinner)
+
+- **The quantity is on EW's spinner now** (◀ n ▶), as EW draws it, where the dialog had a plain line. Two causes: the
+  spinner is driven through the movie's `widgetHelper` clip (`widgetHelper.SetActive`, `SetSpinnerLabel`, `SetSpinnerValue`,
+  `SetSpinnerArrows`, `SetSelected`, as EW's `UIWidgetHelper` calls them), not the screen's clip; and our own
+  `HideUnused` hid its clip (`option0`) 0.3 s after the screen opened. It stays hidden for a facility and a Foundry
+  project, which have no quantity. Its arrows (already handled: "-1" more, "-2" fewer), the arrow keys and the wheel
+  change it; the requirements follow.
+- **Click test:** `strategy-actions` clicks the right arrow twice (3x Shotgun) and the left twice (back to one) before
+  SUBMIT ORDER. Passes.

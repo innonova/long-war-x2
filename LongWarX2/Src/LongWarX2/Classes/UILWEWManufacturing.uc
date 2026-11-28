@@ -72,8 +72,9 @@ function HideUnused()
 {
 	MC.ChildSetBool("centerButton1", "_visible", false);
 	MC.ChildSetBool("centerButton2", "_visible", false);
-	// (EW's spinners, option0 and option1, unused: the quantity on its line, Refresh.)
-	MC.ChildSetBool("option0", "_visible", false);
+	// (EW's second spinner, option1, unused; the first, option0, the quantity of an item's order: hidden for a facility and
+	// a Foundry project, which have none.)
+	MC.ChildSetBool("option0", "_visible", !bFacility && !bFoundry);
 	MC.ChildSetBool("option1", "_visible", false);
 }
 
@@ -207,13 +208,10 @@ function Refresh()
 	MC.QueueString(Caps(W(EngineersNeeded, "Engineers Needed")));
 	MC.QueueString(string(Needed));
 	MC.EndOp();
-	// (OPEN: EW shows the quantity on its spinner, option0 (SetSpinnerLabel, SetSpinnerValue, SetSpinnerArrows, SetActive);
-	// called so, it did not show here. The quantity line instead; the arrow keys and the wheel change it.)
-	MC.BeginFunctionOp("SetQuantityLine");
-	MC.QueueString(Caps(W(QuantityLabel, "Quantity:")));
-	MC.QueueString(string(Quantity));
-	MC.QueueBoolean(true);
-	MC.EndOp();
+	// The quantity on EW's spinner (its arrows click "-1" more, "-2" fewer; the arrow keys and the wheel too), through the
+	// movie's widgetHelper as EW's UIWidgetHelper calls it (RefreshSpinner, SetActive, RealizeSelected): called on the
+	// screen's own clip it drew nothing; and HideUnused had hidden its clip. (EW shows the plain quantity line only for a project under way.)
+	Spinner(Caps(W(QuantityLabel, "Quantity:")), string(Quantity));
 	Req = RequirementsFor(B, Quantity, bShort);
 	Hours = class'LWEngineering'.static.HoursFor(class'LWEngineering'.static.UnitWork(B), Needed, S != none ? S.Engineers : 0);
 	Why = bShort > 0 ? class'UIUtilities_Text'.static.GetColoredText("Short of" @ class'LWEngineering'.static.Short(B, Quantity), eUIState_Bad) $ "\n"
@@ -255,6 +253,37 @@ function RefreshFoundry()
 	MC.QueueString(Template != none ? Template.Summary : "");
 	MC.QueueString(class'LWX2Pictures'.static.Project(Item, Template != none ? Template.strImage : ""));
 	MC.EndOp();
+}
+
+function Spinner(string Label, string Value)
+{
+	// (Queued with the screen's other calls, in order: called at once, before the queue, the later ones reset it.)
+	MC.BeginChildFunctionOp("widgetHelper", "SetActive");
+	MC.QueueNumber(0);
+	MC.QueueBoolean(true);
+	MC.EndOp();
+	MC.BeginChildFunctionOp("widgetHelper", "SetSpinnerLabel");
+	MC.QueueNumber(0);
+	MC.QueueString(Label);
+	MC.EndOp();
+	MC.BeginChildFunctionOp("widgetHelper", "SetSpinnerValue");
+	MC.QueueNumber(0);
+	MC.QueueString(Value);
+	MC.EndOp();
+	MC.BeginChildFunctionOp("widgetHelper", "SetSpinnerArrows");
+	MC.QueueNumber(0);
+	MC.QueueBoolean(true);
+	MC.EndOp();
+	MC.ChildFunctionNum("widgetHelper", "SetSelected", 0);
+}
+
+static function ASValue BoolV(bool B)
+{
+	local ASValue V;
+
+	V.Type = AS_Boolean;
+	V.b = B;
+	return V;
 }
 
 /** The cost of one, for n: "§30, 4 Alloys" for 2 is "2 x (§30, 4 Alloys)". */

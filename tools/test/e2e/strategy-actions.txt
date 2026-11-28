@@ -30,7 +30,18 @@ expect Manufacturing
 see Project Duration
 see Note(s)
 see QUANTITY
+# (EW's spinner: its right arrow twice, three; its left arrow twice, one again: a campaign starts with few Shotguns.)
+at 788 863
+wait 1
+at 788 863
+wait 1
+see 3x Shotgun
 shot manufacture
+at 690 863
+wait 1
+at 690 863
+wait 1
+unseen 3x Shotgun
 click SUBMIT ORDER
 expect Engineering
 lwsee builds|project item 254
