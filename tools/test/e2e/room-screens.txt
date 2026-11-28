@@ -1,0 +1,38 @@
+# The room screens the other journeys pass by (docs/ui-tree.md: screens no journey checked): each opened from its room's
+# menu by a click and left by Esc, as a player does. A campaign at EW's base (tools/test/new-campaign.sh 1 --begin).
+tab BARRACKS
+expect UILWEWHub
+click VIEW THE MEMORIAL
+expect Memorial
+shot memorial
+esc
+expect UILWEWHub
+click HIRE SOLDIERS
+expect Hiring
+shot hiring
+esc
+expect UILWEWHub
+tab SITUATION ROOM
+expect UILWEWHub
+# (The camera flies in and the wall comes up first. Its lower entries by their places: OCR runs them into the wall's
+# country list behind.)
+wait 4
+at 1430 196
+expect Finances
+shot finances
+esc
+expect UILWEWHub
+wait 2
+at 1430 292
+expect PendingRequests
+shot pending
+esc
+expect UILWEWHub
+wait 2
+at 1430 145
+expect DialogueBox
+shot bonuses
+esc
+expect UILWEWHub
+esc
+expect UILWEWHub

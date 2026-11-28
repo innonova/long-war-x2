@@ -27,7 +27,7 @@ at 1334 889
 wait 1
 at 1296 673
 wait 4
-expect Armory
+expect Armory_LWMainMenu
 at 47 1037
 wait 4
 expect SquadSelect

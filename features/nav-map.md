@@ -222,3 +222,24 @@ dialog, a gray market item, a craft's weapon and ship cards, the order dialog, t
 - **Seen after** (`logs/compare/x2/room-hangar.png`, `room-engineering.png`, `room-research.png`): no cyan on the jets;
   Vahlen, the clerks and the engineers lit as before. **Open:** the jets and engineering's robots still read paler than
   EW's, as before this change: they have no light map and take the rooms' placed lights at the base's scale.
+
+## Report (2026-11-28, the UI tree)
+
+aek: "did we ever map out and document the full ui tree?" Not as a whole: the walks compared the base's two levels with
+EW's, the results in `logs/` (not committed). Now:
+- **`docs/ui-tree.md`:** every screen of the port (67: 59 on the player's path, 8 fallbacks; 10 parts listed apart),
+  from the main menu through a campaign's base, Mission Control, a mission and the return: where each is reached from,
+  its entries and where each leads, its ways out, whose screen it is (EW's, XCOM 2's, ours, fallback), the journeys
+  that check it.
+- **`tools/docs/ui-tree-check.mjs`** keeps it true: every UI class of the mod in it, every place the code opens one
+  screen from another an arrow in the opener's node, each node's Journeys line what the journeys' `expect` steps check
+  (`--fix` writes them), and with `--walk` a walk's room entries against the hub's lines (each opened what the tree says
+  and came back). `sync-build.sh` prints its differences; CLAUDE.md says to keep it current.
+- **Found by it:** edges the first draft missed (the hangar's ORDER INTERCEPTORS is EW's hiring dialog; the Geoscape
+  opens Mission Control, its alerts and, in development, four screens; the start screen's Geoscape path), and three
+  journeys whose `expect` word named two screens (now exact: `EWMainMenu`, `Armory_LWMainMenu`, `SoldierPromotion`).
+- **A fresh walk of the port** (14 room entries) matches the tree.
+- **A new journey, `room-screens`:** the memorial, hiring, the finances, pending requests and the bonuses dialog, which
+  the walk passed but no journey checked. 31 of the 59 screens are now checked by journeys. Not yet: the deeper screens
+  (labs past their list, officers, the repair bay, the council's month, the debrief and the screens of a mission's
+  return, which only a played mission reaches).

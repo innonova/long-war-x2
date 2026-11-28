@@ -90,6 +90,13 @@
   powers use the psi amp; ours are bound to the primary weapon.
 - **`STATUS.md`** is the table of every system's state; bring its row up to
   date when work on a system lands.
+- **`docs/ui-tree.md`** maps every screen: where it is reached from, its
+  entries and where each leads, its ways out, whose screen it is, the
+  journeys that check it. A screen or a way between screens added or changed:
+  change its node with it. `node tools/docs/ui-tree-check.mjs` checks it
+  against the code and the journeys (`--fix` writes the Journeys lines;
+  `--walk logs/nav/port/index.tsv` against a walk); `sync-build.sh` prints
+  its differences.
 - **Enemy Within with Long War on the test machine** (stock 1.0, by hash):
   `tools/ew-test` starts it through Steam and its launcher (started by
   itself, `XComEW.exe` becomes Enemy Unknown), reads its saves with

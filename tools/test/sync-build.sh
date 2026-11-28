@@ -6,11 +6,15 @@
 #   tools/test/sync-build.sh
 # Long War's words are written again after the build (tools/test/words.mjs, from that machine's Long War), as the setup
 # writes them for a player: the build puts the repository's stand-in words in their place.
+# Before it, docs/ui-tree.md is checked against the code and the journeys (tools/docs/ui-tree-check.mjs).
 # LWX2_EWMAP=1: the whole EW map placed in missions afterwards (PlaceEWMapWhole in the installed config;
 # needs the converted map in the checkout's Content and Config, tools/convert/README.md).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 host=${LWX2_HOST:-wingpu}
+# The map of the screens against the code and the journeys first (docs/ui-tree.md): its differences printed, the build not
+# stopped for them.
+node tools/docs/ui-tree-check.mjs | sed -n '2,$p' | sed 's/^/ui-tree: Fail /' || true
 commit=$(git rev-parse HEAD)
 git push -q origin HEAD 2>/dev/null || true
 # Untracked files go in the patch too (intent-to-add, undone after).

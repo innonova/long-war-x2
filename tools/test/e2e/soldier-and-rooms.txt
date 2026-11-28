@@ -10,7 +10,7 @@ expect SoldierSummary
 wait 2
 shot soldier-summary
 click ABILITIES
-expect Promotion
+expect SoldierPromotion
 shot abilities
 back
 expect SoldierSummary
