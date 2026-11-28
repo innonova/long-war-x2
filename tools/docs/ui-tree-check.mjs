@@ -85,8 +85,11 @@ function coverOf(t) {
 const covered = new Map()
 for (const f of readdirSync(journeysDir).filter((f) => f.endsWith('.txt')).sort()) {
   const j = f.slice(0, -4)
-  for (const m of readFileSync(join(journeysDir, f), 'utf8').matchAll(/^expect (\S+)/gm))
-    for (const t of m[1].split('|')) {
+  // (expect <screen>; and waitfor <screen> <s>, which waits for the state line to name it: a screen name, not phase=…)
+  const text = readFileSync(join(journeysDir, f), 'utf8')
+  const words = [...text.matchAll(/^expect (\S+)/gm), ...text.matchAll(/^waitfor ([A-Z][A-Za-z_]+) \d+/gm)].map((m) => m[1])
+  for (const w of words)
+    for (const t of w.split('|')) {
       const c = coverOf(t)
       if (c.startsWith('?')) {
         problems.push(`journey ${j}: 'expect ${t}' names ${c.slice(1)} of the tree's screens`)

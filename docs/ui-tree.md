@@ -110,7 +110,7 @@ Words in CAPITALS are the labels the player sees (EW's, from the player's instal
 - **Parts it keeps up:** `UILWEWStrategyHUD` (resources, clock, events, the back arrow), `UILWEWMovieKeeper`.
 - **Fallbacks:** without EW's screens the same entries open → `UILWBase`, → `UILWOfficers`, → `UILWPsiLabs`,
   → `UIPersonnel_LWAugment`.
-- **Journeys:** aek-repro, base-building, base-menus, foundry, gene-mods, gray-market, hangar, officers, psi-labs, room-screens, satellite, soldier-and-rooms, strategy-actions
+- **Journeys:** aek-repro, base-building, base-menus, first-mission, foundry, gene-mods, gray-market, hangar, officers, psi-labs, room-screens, satellite, soldier-and-rooms, strategy-actions
 
 ### Research
 
@@ -413,7 +413,7 @@ Words in CAPITALS are the labels the player sees (EW's, from the player's instal
 - **From:** `UILWEWHub` (MISSION CONTROL), over `UILWGeoscape`.
 - **Entries:** SCAN FOR ACTIVITY → the clock runs until something wants a decision → `UILWEWAlert`; a mission in the
   list → its alert (`UILWEWAlert`); a council request → `UILWEWCouncilRequest`.
-- **Journeys:** strategy-actions
+- **Journeys:** month-end, strategy-actions
 
 ### `UILWEWAlert`
 - **Kind:** EW (EW's alerts in the MissionControl movie). The kinds: UFO CONTACT (RadarContact), UFO crashed, UFO
@@ -440,12 +440,12 @@ Words in CAPITALS are the labels the player sees (EW's, from the player's instal
 - **Kind:** EW (EW's WorldReport movie): the council's transmission, countries withdrawn; then the month's report.
 - **From:** `UILWGeoscape` (the month's end).
 - **Entries:** on → `UILWEWEndOfMonth`.
-- **Journeys:** none
+- **Journeys:** month-end
 
 ### `UILWEWEndOfMonth`
 - **Kind:** EW (EW's EndOfMonthReport movie): the council's grade, each continent's specialists and bonus, the funding.
 - **From:** `UILWEWWorldReport`.
-- **Journeys:** none
+- **Journeys:** month-end
 
 ## A mission
 
@@ -463,14 +463,20 @@ Words in CAPITALS are the labels the player sees (EW's, from the player's instal
   text.
 - **From:** `UILWSquadSelect` (LAUNCH).
 - **Entries:** a key → the mission (XCOM 2's tactical HUD, `UITacticalHUD`).
-- **Journeys:** none
+- **Journeys:** first-mission, geoscape-mission
 
 ### `UITacticalHUD`
 - **Kind:** XCOM2, with Long War's abilities on its bar (EW's names and help), EW's radar (`UILWEWRadar`) for the Motion
   Tracker and Bioelectric Skin.
 - **From:** `UILWDropShipBriefing`.
-- **Entries:** Esc → `UIPauseMenu`; the mission won or lost → `UILWDropShipBriefingEnd` → `UILWEWDebrief`.
+- **Entries:** Esc → `UIPauseMenu`; the mission won or lost → `UIMissionSummary`.
 - **Journeys:** none
+
+### `UIMissionSummary`
+- **Kind:** XCOM2: the mission's summary (the result, kills, the turns), as XCOM 2 shows it.
+- **From:** `UITacticalHUD` (the mission over).
+- **Entries:** CONTINUE → `UILWDropShipBriefingEnd` (the flight home) → `UILWEWDebrief`.
+- **Journeys:** first-mission
 
 ### `UIPauseMenu`
 - **Kind:** XCOM2: Return to Game, Save, Load, Options, Restart Mission (in a mission), Exit to Main Menu, Quit.
@@ -485,8 +491,8 @@ Words in CAPITALS are the labels the player sees (EW's, from the player's instal
 
 ### `UILWDropShipBriefingEnd`
 - **Kind:** XCOM2 (its dropship home), without XCOM 2's strategy tips.
-- **From:** `UITacticalHUD` (the mission over).
-- **Journeys:** none
+- **From:** `UIMissionSummary` (CONTINUE).
+- **Journeys:** first-mission
 
 ### `UILWAfterAction`
 - **Kind:** XCOM2 replaced (a ModClassOverride of its After Action screen): EW's debrief in its place; XCOM 2's own
@@ -500,7 +506,7 @@ Words in CAPITALS are the labels the player sees (EW's, from the player's instal
   War status, promotions due), Artifacts Recovered; after council missions EW's council debrief.
 - **From:** `UILWAfterAction`.
 - **Entries:** a soldier due promotion → `UILWEWSoldierList` / `UILWEWSoldierSummary`; on → `UILWLootRecovered`.
-- **Journeys:** none
+- **Journeys:** first-mission
 
 ### `UILWLootRecovered`
 - **Kind:** XCOM2 (its loot screen), ending straight in the return to EW's base.

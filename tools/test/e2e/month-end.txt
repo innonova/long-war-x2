@@ -1,0 +1,24 @@
+# The council's month as a player meets it (docs/ui-tree.md: the screens no journey reached): Mission Control open, time
+# run to the month's end (setup; a decision meanwhile let wait), then EW's transmission (UILWEWWorldReport: decrypting, its
+# status, the countries that withdrew if any), on to EW's End of Month Report (UILWEWEndOfMonth: the grade, each
+# continent's specialists and bonus, the funding), and back to Mission Control. A campaign at EW's base
+# (tools/test/new-campaign.sh 1 --begin).
+click MISSION CONTROL
+expect MissionControl
+# (Alerts that come with the month's days: let go, as a player might.)
+until state|WorldReport|run 24|40
+expect WorldReport
+wait 6
+shot transmission
+# (Its button on; where countries withdrew, their page, NEXT.)
+key Enter
+wait 3
+maybe NEXT
+wait 3
+expect EndOfMonth
+wait 3
+shot month-report
+see MONTHLY REPORT
+key Enter
+wait 3
+escto MissionControl 4
