@@ -212,3 +212,13 @@ dialog, a gray market item, a craft's weapon and ship cards, the order dialog, t
   change it; the requirements follow.
 - **Click test:** `strategy-actions` clicks the right arrow twice (3x Shotgun) and the left twice (back to one) before
   SUBMIT ORDER. Passes.
+
+## Report (2026-11-28, the hangar jets' cyan)
+
+- **Cause:** the people lights (`LWX2PeopleLight`, `LWX2PeoplePointLight`, `LWX2PeopleSpotLight`) set their channels as
+  `(Cinematic_1=TRUE)`, and a struct default left the Dynamic and CompositeDynamic channels on, so every light meant for
+  EW's people also lit every movable prop: the craft (their cyan), the pads, the robots. Found with a new test aid,
+  `basechan <mesh part>` (a base actor's channels and the directional lights'). They now name every channel (people only).
+- **Seen after** (`logs/compare/x2/room-hangar.png`, `room-engineering.png`, `room-research.png`): no cyan on the jets;
+  Vahlen, the clerks and the engineers lit as before. **Open:** the jets and engineering's robots still read paler than
+  EW's, as before this change: they have no light map and take the rooms' placed lights at the base's scale.

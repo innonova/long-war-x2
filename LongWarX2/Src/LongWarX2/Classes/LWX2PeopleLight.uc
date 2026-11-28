@@ -12,7 +12,7 @@ defaultproperties
 		CastDynamicShadows=FALSE
 		bForceDynamicLight=TRUE
 		UseDirectLightMap=FALSE
-		LightingChannels=(Cinematic_1=TRUE,bInitialized=TRUE)
+		LightingChannels=(bInitialized=TRUE,BSP=FALSE,Static=FALSE,Dynamic=FALSE,CompositeDynamic=FALSE,Cinematic_1=TRUE)
 	End Object
 	bNoDelete=false
 	bStatic=false

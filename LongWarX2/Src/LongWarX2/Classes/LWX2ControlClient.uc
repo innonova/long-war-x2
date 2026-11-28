@@ -267,6 +267,11 @@ function Handle(string Line, out array<string> Out)
 		// for the roofs' shadows under XCOM 2's floor hiding).
 		Out.AddItem(ShadowCopies(Args.Length > 1 ? float(Args[1]) : 150.0) @ "shadow copies");
 		return;
+	case "basechan":
+		// basechan <mesh part>: the base's people and props whose mesh holds that part, and the lighting channels they are on (a
+		// test aid: which lights reach the hangar's craft).
+		BaseChannels(Args.Length > 1 ? Args[1] : "", Out);
+		return;
 	case "reattach":
 		// A test aid: every static mesh component of the map re-attached (after a console 'set' of a property its scene proxy
 		// reads only when made, e.g. bCastHiddenShadow).
@@ -1691,6 +1696,27 @@ function int ShadowCopies(float MinZ)
 		n++;
 	}
 	return n;
+}
+
+function BaseChannels(string Part, out array<string> Out)
+{
+	local LWX2BasePerson A;
+	local LightingChannelContainer C;
+	local DirectionalLight DL;
+
+	foreach AllActors(class'LWX2BasePerson', A)
+		if (A.SkeletalMeshComponent != none && A.SkeletalMeshComponent.SkeletalMesh != none && InStr(PathName(A.SkeletalMeshComponent.SkeletalMesh), Part) != INDEX_NONE)
+		{
+			C = A.SkeletalMeshComponent.LightingChannels;
+			Out.AddItem(PathName(A.SkeletalMeshComponent.SkeletalMesh) @ "BSP" @ C.BSP @ "Static" @ C.Static @ "Dynamic" @ C.Dynamic @ "Composite" @ C.CompositeDynamic
+				@ "Cin1" @ C.Cinematic_1 @ "Cin2" @ C.Cinematic_2 @ "Unnamed1" @ C.Unnamed_1 @ "env" @ (A.SkeletalMeshComponent.LightEnvironment != none));
+		}
+	foreach AllActors(class'DirectionalLight', DL)
+		if (DL.LightComponent != none && DL.LightComponent.bEnabled)
+		{
+			C = DL.LightComponent.LightingChannels;
+			Out.AddItem(DL.Class.Name @ "brightness" @ DL.LightComponent.Brightness @ "Dynamic" @ C.Dynamic @ "Cin1" @ C.Cinematic_1 @ "Composite" @ C.CompositeDynamic);
+		}
 }
 
 function int Reattach()
