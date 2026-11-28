@@ -1,0 +1,421 @@
+// A small rule-based player for XCOM's turns in a mission (features/autoplay.md; a test aid, the control port's autoplay):
+// not to play well, but to exercise the game deeply and often: Long War's abilities and perks in real fights, every EW map's
+// paths and pods, the aliens' turns, a mission's end. It acts as a player does, through XCOM 2's own rules (the abilities
+// XCOM 2 offers a unit now, GetGameRulesCache_Unit; ActivateAbility; the path solver and GameStateMoveUnitSingle; the end of
+// the turn as the player ends it), one action at a time, each once the game has shown the last (the visualizer idle).
+// Each unit in turn, its first rule that applies:
+//   1. heal a badly wounded squadmate in reach (a defensive ability on an ally: a medikit's, a perk's);
+//   2. a grenade or other area attack that catches two aliens or more and no squadmate;
+//   3. reload an empty weapon;
+//   4. the best shot or targeted ability at an alien: hit chance, more for a likely kill, a little more for an ability that
+//      is not the plain shot (so that perks get used);
+//   5. with action points to move and no shot worth taking: move, toward the nearest alien (where pods wait) or, with
+//      aliens in sight, to cover at a fair distance, keeping near the squad, preferring high cover;
+//   6. overwatch, else hunker down; else done for the turn.
+// Every decision goes to the log ("LongWarX2: autoplay: …") and is counted by ability (stats).
+class LWX2AutoPlay extends Actor;
+
+var bool bOn;
+/** Per unit this turn: actions taken (a unit is done after MaxActions, or when nothing applies). */
+var array<int> ActedIDs, ActedCounts, DoneIDs;
+var int TurnSeen, Turns, Actions, Failures;
+var array<name> UsedNames;
+var array<int> UsedCounts;
+var float IdleSince;
+var string LastLine;
+
+const MaxActions = 4;
+/** A shot below this hit chance is passed over for moving or overwatch. */
+const MinHit = 35;
+
+static function LWX2AutoPlay Get(Actor Any)
+{
+	local LWX2AutoPlay A;
+
+	foreach Any.AllActors(class'LWX2AutoPlay', A)
+		return A;
+	return Any.Spawn(class'LWX2AutoPlay');
+}
+
+function SetOn(bool On)
+{
+	bOn = On;
+	if (On)
+		SetTimer(0.25, true, nameof(Step));
+	else
+		ClearTimer(nameof(Step));
+	`log("LongWarX2: autoplay" @ (On ? "on" : "off"), , 'LongWarX2');
+}
+
+function string Stats()
+{
+	local string S;
+	local int i;
+
+	S = "turns" @ Turns @ "actions" @ Actions @ "failed" @ Failures @ "| last:" @ LastLine @ "| by ability:";
+	for (i = 0; i < UsedNames.Length; i++)
+		S @= UsedNames[i] $ "=" $ UsedCounts[i];
+	return S;
+}
+
+function Note(XComGameState_Unit Unit, string What, optional name Ability)
+{
+	local int i;
+
+	LastLine = Unit.GetFullName() $ ":" @ What;
+	`log("LongWarX2: autoplay:" @ LastLine, , 'LongWarX2');
+	if (Ability == '')
+		return;
+	i = UsedNames.Find(Ability);
+	if (i == INDEX_NONE)
+	{
+		UsedNames.AddItem(Ability);
+		UsedCounts.AddItem(0);
+		i = UsedNames.Length - 1;
+	}
+	UsedCounts[i]++;
+}
+
+/** XCOM's turn, the game at rest: the next unit's next action, or the turn ended. */
+function Step()
+{
+	local XComGameState_Player Player;
+	local XComGameState_Unit Unit;
+	local XComTacticalController Controller;
+	local int k;
+
+	if (!bOn || `TACTICALRULES == none || `TACTICALRULES.HasTacticalGameEnded())
+		return;
+	Player = XComGameState_Player(`XCOMHISTORY.GetGameStateForObjectID(`TACTICALRULES.GetCachedUnitActionPlayerRef().ObjectID));
+	if (Player == none || Player.TeamFlag != eTeam_XCom)
+		return;
+	// (The game showing what happened, or a screen over the mission waiting on the player: wait.)
+	if (!class'XComGameStateVisualizationMgr'.static.VisualizerIdleAndUpToDateWithHistory())
+	{
+		IdleSince = WorldInfo.TimeSeconds;
+		return;
+	}
+	if (WorldInfo.TimeSeconds - IdleSince < 0.5)
+		return;
+	if (Player.PlayerTurnCount != TurnSeen)
+	{
+		TurnSeen = Player.PlayerTurnCount;
+		Turns++;
+		ActedIDs.Length = 0;
+		ActedCounts.Length = 0;
+		DoneIDs.Length = 0;
+	}
+	foreach `XCOMHISTORY.IterateByClassType(class'XComGameState_Unit', Unit)
+	{
+		if (Unit.GetTeam() != eTeam_XCom || Unit.bRemovedFromPlay || !Unit.IsAlive() || Unit.IsIncapacitated() || Unit.ActionPoints.Length == 0
+			|| XGUnit(Unit.GetVisualizer()) == none || DoneIDs.Find(Unit.ObjectID) != INDEX_NONE)
+			continue;
+		k = ActedIDs.Find(Unit.ObjectID);
+		if (k == INDEX_NONE)
+		{
+			ActedIDs.AddItem(Unit.ObjectID);
+			ActedCounts.AddItem(0);
+			k = ActedIDs.Length - 1;
+		}
+		if (ActedCounts[k] >= MaxActions || !Act(Unit))
+		{
+			DoneIDs.AddItem(Unit.ObjectID);
+			continue;
+		}
+		ActedCounts[k]++;
+		Actions++;
+		IdleSince = WorldInfo.TimeSeconds;
+		return;
+	}
+	// Everyone done: the turn ended as the player ends it.
+	Controller = XComTacticalController(GetALocalPlayerController());
+	if (Controller != none)
+	{
+		`log("LongWarX2: autoplay: turn" @ TurnSeen @ "ended", , 'LongWarX2');
+		Controller.PerformEndTurn(ePlayerEndTurnType_PlayerInput);
+		IdleSince = WorldInfo.TimeSeconds + 2;
+	}
+}
+
+/** The unit's next action by the rules above; false if none applies. */
+function bool Act(XComGameState_Unit Unit)
+{
+	local GameRulesCache_Unit Cache;
+	local array<StateObjectReference> Seen;
+
+	if (!`TACTICALRULES.GetGameRulesCache_Unit(Unit.GetReference(), Cache))
+		return false;
+	class'X2TacticalVisibilityHelpers'.static.GetAllVisibleEnemyUnitsForUnit(Unit.ObjectID, Seen);
+	if (Heal(Unit, Cache))
+		return true;
+	if (Seen.Length > 0 && AreaAttack(Unit, Cache))
+		return true;
+	if (Reload(Unit, Cache))
+		return true;
+	if (Seen.Length > 0 && Shoot(Unit, Cache, MinHit))
+		return true;
+	if (Unit.ActionPoints.Length > 0 && MoveOn(Unit, Seen.Length > 0))
+		return true;
+	if (Seen.Length > 0 && Shoot(Unit, Cache, 1))
+		return true;
+	return Named(Unit, Cache, "Overwatch") || Named(Unit, Cache, "HunkerDown");
+}
+
+static function X2AbilityTemplate TemplateOf(AvailableAction Action)
+{
+	local XComGameState_Ability Ability;
+
+	Ability = XComGameState_Ability(`XCOMHISTORY.GetGameStateForObjectID(Action.AbilityObjectRef.ObjectID));
+	return Ability != none ? Ability.GetMyTemplate() : none;
+}
+
+function bool Use(XComGameState_Unit Unit, AvailableAction Action, int TargetIndex, string What, optional array<vector> At)
+{
+	local X2AbilityTemplate T;
+
+	T = TemplateOf(Action);
+	if (!class'XComGameStateContext_Ability'.static.ActivateAbility(Action, TargetIndex, At))
+	{
+		Failures++;
+		Note(Unit, "FAILED" @ T.DataName @ What);
+		return false;
+	}
+	Note(Unit, T.DataName @ What, T.DataName);
+	return true;
+}
+
+/** 1: a squadmate under 60% of their health, healed by a defensive ability that targets them. */
+function bool Heal(XComGameState_Unit Unit, GameRulesCache_Unit Cache)
+{
+	local AvailableAction Action;
+	local X2AbilityTemplate T;
+	local XComGameState_Unit Ally;
+	local int i;
+
+	foreach Cache.AvailableActions(Action)
+	{
+		T = TemplateOf(Action);
+		if (Action.AvailableCode != 'AA_Success' || T == none || T.Hostility != eHostility_Defensive
+			|| (InStr(Caps(string(T.DataName)), "HEAL") == INDEX_NONE && InStr(Caps(string(T.DataName)), "MEDIKIT") == INDEX_NONE))
+			continue;
+		for (i = 0; i < Action.AvailableTargets.Length; i++)
+		{
+			Ally = XComGameState_Unit(`XCOMHISTORY.GetGameStateForObjectID(Action.AvailableTargets[i].PrimaryTarget.ObjectID));
+			if (Ally != none && Ally.GetTeam() == eTeam_XCom && Ally.IsAlive() && Ally.GetCurrentStat(eStat_HP) < 0.6 * Ally.GetMaxStat(eStat_HP))
+				return Use(Unit, Action, i, "on" @ Ally.GetFullName() @ "at" @ int(Ally.GetCurrentStat(eStat_HP)) $ "/" $ int(Ally.GetMaxStat(eStat_HP)));
+		}
+	}
+	return false;
+}
+
+/** 2: an area attack aimed at an alien, catching two aliens or more and no squadmate. */
+function bool AreaAttack(XComGameState_Unit Unit, GameRulesCache_Unit Cache)
+{
+	local AvailableAction Action;
+	local X2AbilityTemplate T;
+	local XComGameState_Ability Ability;
+	local XComGameState_Unit Enemy, Hit;
+	local AvailableTarget Area;
+	local array<vector> At;
+	local vector Loc;
+	local TTile EnemyTile;
+	local int Aliens, Friends, i;
+
+	foreach Cache.AvailableActions(Action)
+	{
+		T = TemplateOf(Action);
+		if (Action.AvailableCode != 'AA_Success' || T == none || T.Hostility != eHostility_Offensive || T.AbilityMultiTargetStyle == none
+			|| X2AbilityTarget_Cursor(T.AbilityTargetStyle) == none)
+			continue;
+		Ability = XComGameState_Ability(`XCOMHISTORY.GetGameStateForObjectID(Action.AbilityObjectRef.ObjectID));
+		foreach `XCOMHISTORY.IterateByClassType(class'XComGameState_Unit', Enemy)
+		{
+			if (Enemy.GetTeam() != eTeam_Alien || !Enemy.IsAlive() || Enemy.bRemovedFromPlay)
+				continue;
+			EnemyTile = Enemy.TileLocation;
+			if (!class'X2TacticalVisibilityHelpers'.static.CanUnitSeeLocation(Unit.ObjectID, EnemyTile))
+				continue;
+			Loc = `XWORLD.GetPositionFromTileCoordinates(Enemy.TileLocation);
+			Area.PrimaryTarget.ObjectID = 0;
+			Area.AdditionalTargets.Length = 0;
+			T.AbilityMultiTargetStyle.GetMultiTargetsForLocation(Ability, Loc, Area);
+			Aliens = 0;
+			Friends = 0;
+			for (i = 0; i < Area.AdditionalTargets.Length; i++)
+			{
+				Hit = XComGameState_Unit(`XCOMHISTORY.GetGameStateForObjectID(Area.AdditionalTargets[i].ObjectID));
+				if (Hit == none || !Hit.IsAlive())
+					continue;
+				if (Hit.GetTeam() == eTeam_XCom)
+					Friends++;
+				else if (Hit.GetTeam() == eTeam_Alien)
+					Aliens++;
+			}
+			if (Aliens < 2 || Friends > 0)
+				continue;
+			// (Thrown within its range: a location the ability does not take fails, and the next rule goes on.)
+			At.Length = 0;
+			At.AddItem(Loc);
+			if (Action.AvailableTargets.Length == 0)
+				Action.AvailableTargets.Length = 1;
+			Action.AvailableTargets[0] = Area;
+			return Use(Unit, Action, 0, "at" @ Enemy.GetMyTemplateName() @ "catching" @ Aliens @ "aliens", At);
+		}
+	}
+	return false;
+}
+
+/** 3: an empty weapon reloaded. */
+function bool Reload(XComGameState_Unit Unit, GameRulesCache_Unit Cache)
+{
+	local XComGameState_Item Weapon;
+
+	Weapon = Unit.GetItemInSlot(eInvSlot_PrimaryWeapon);
+	if (Weapon == none || Weapon.Ammo > 0 || Weapon.GetClipSize() <= 0)
+		return false;
+	return Named(Unit, Cache, "Reload");
+}
+
+/** 4: the best targeted ability at an alien, at least Min% to hit (or one that does not roll to hit). */
+function bool Shoot(XComGameState_Unit Unit, GameRulesCache_Unit Cache, int Min)
+{
+	local AvailableAction Action, BestAction;
+	local X2AbilityTemplate T;
+	local XComGameState_Unit Target;
+	local ShotBreakdown Breakdown;
+	local int i, Hit, Score, BestScore, BestIndex, BestHit;
+	local string BestTarget;
+
+	BestScore = -1;
+	foreach Cache.AvailableActions(Action)
+	{
+		T = TemplateOf(Action);
+		if (Action.AvailableCode != 'AA_Success' || T == none || T.Hostility != eHostility_Offensive || X2AbilityTarget_Single(T.AbilityTargetStyle) == none
+			|| T.AbilityMultiTargetStyle != none || InStr(string(T.DataName), "Overwatch") != INDEX_NONE)
+			continue;
+		for (i = 0; i < Action.AvailableTargets.Length; i++)
+		{
+			Target = XComGameState_Unit(`XCOMHISTORY.GetGameStateForObjectID(Action.AvailableTargets[i].PrimaryTarget.ObjectID));
+			if (Target == none || Target.GetTeam() != eTeam_Alien || !Target.IsAlive())
+				continue;
+			Hit = class'XComGameState_Ability'.static.LookupShotBreakdown(Unit.GetReference(), Target.GetReference(), Action.AbilityObjectRef, Breakdown);
+			if (T.AbilityToHitCalc == none || X2AbilityToHitCalc_StandardAim(T.AbilityToHitCalc) == none)
+				Hit = 100;
+			if (Hit < Min)
+				continue;
+			// (A plain shot, the pistol's too, scores none extra; the weaker pistol a little less than the main weapon.)
+			Score = Hit + (Target.GetCurrentStat(eStat_HP) <= 4 ? 25 : 0) + (IsPlainShot(T.DataName) ? 0 : 10) - (InStr(string(T.DataName), "Pistol") != INDEX_NONE ? 15 : 0);
+			if (Score > BestScore)
+			{
+				BestScore = Score;
+				BestAction = Action;
+				BestIndex = i;
+				BestHit = Hit;
+				BestTarget = string(Target.GetMyTemplateName()) @ "HP" @ int(Target.GetCurrentStat(eStat_HP));
+			}
+		}
+	}
+	if (BestScore < 0)
+		return false;
+	return Use(Unit, BestAction, BestIndex, "at" @ BestTarget @ "(" $ BestHit $ "%)");
+}
+
+static function bool IsPlainShot(name N)
+{
+	return InStr(string(N), "StandardShot") != INDEX_NONE || InStr(string(N), "StandardFire") != INDEX_NONE;
+}
+
+/** An ability of that name (in part) with no target to choose, used if XCOM 2 allows it now. */
+function bool Named(XComGameState_Unit Unit, GameRulesCache_Unit Cache, string Part)
+{
+	local AvailableAction Action;
+	local X2AbilityTemplate T;
+
+	foreach Cache.AvailableActions(Action)
+	{
+		T = TemplateOf(Action);
+		if (Action.AvailableCode == 'AA_Success' && T != none && InStr(string(T.DataName), Part) != INDEX_NONE)
+			return Use(Unit, Action, 0, "");
+	}
+	return false;
+}
+
+/**
+ * 5: a move within one move's reach (the path solver's limit): toward the nearest alien when none is in sight (the pods);
+ * with aliens in sight, to a tile some 8 tiles from the nearest; nearer the squad's middle, high cover best, low cover next.
+ */
+function bool MoveOn(XComGameState_Unit Unit, bool bEnemiesSeen)
+{
+	local XComGameState_Unit Other, Nearest;
+	local XComWorldData World;
+	local XComCoverPoint Cover;
+	local array<TTile> Path, BestPath;
+	local TTile T, Goal;
+	local vector Middle, P;
+	local float Score, BestScore, Dist, ToGoal;
+	local int dx, dy, Squad, Best;
+
+	World = `XWORLD;
+	Best = MaxInt;
+	foreach `XCOMHISTORY.IterateByClassType(class'XComGameState_Unit', Other)
+	{
+		if (!Other.IsAlive() || Other.bRemovedFromPlay)
+			continue;
+		if (Other.GetTeam() == eTeam_XCom)
+		{
+			Middle += World.GetPositionFromTileCoordinates(Other.TileLocation);
+			Squad++;
+		}
+		else if (Other.GetTeam() == eTeam_Alien && Unit.TileDistanceBetween(Other) < Best)
+		{
+			Best = Unit.TileDistanceBetween(Other);
+			Nearest = Other;
+		}
+	}
+	if (Nearest == none || Squad == 0)
+		return false;
+	Middle /= Squad;
+	Goal = Nearest.TileLocation;
+	BestScore = -1000000;
+	for (dx = -12; dx <= 12; dx += 2)
+		for (dy = -12; dy <= 12; dy += 2)
+		{
+			T = Unit.TileLocation;
+			T.X += dx;
+			T.Y += dy;
+			P = World.GetPositionFromTileCoordinates(T);
+			if (!World.GetFloorTileForPosition(P, T, true))
+				continue;
+			P = World.GetPositionFromTileCoordinates(T);
+			ToGoal = VSize(P - World.GetPositionFromTileCoordinates(Goal)) / 96.0;
+			Score = bEnemiesSeen ? -Abs(ToGoal - 8) * 4 : -ToGoal * 4;
+			Dist = VSize(P - Middle) / 96.0;
+			if (Dist > 6)
+				Score -= (Dist - 6) * 3;
+			if (World.GetCoverPointAtFloor(P, Cover))
+				Score += (Cover.Flags & 0x0F) != 0 ? ((Cover.Flags & 0xF0) == 0 ? 30 : 15) : 0;
+			if (Score <= BestScore)
+				continue;
+			Path.Length = 0;
+			if (!class'X2PathSolver'.static.BuildPath(Unit, Unit.TileLocation, T, Path, true) || Path.Length < 2)
+				continue;
+			BestScore = Score;
+			BestPath = Path;
+		}
+	if (BestPath.Length < 2)
+		return false;
+	if (!XComTacticalController(GetALocalPlayerController()).GameStateMoveUnitSingle(XGUnit(Unit.GetVisualizer()), BestPath))
+	{
+		Failures++;
+		Note(Unit, "FAILED move");
+		return false;
+	}
+	T = BestPath[BestPath.Length - 1];
+	Note(Unit, "move" @ (BestPath.Length - 1) @ "tiles to" @ T.X @ T.Y @ T.Z @ (bEnemiesSeen ? "(aliens in sight)" : "toward" @ Nearest.GetMyTemplateName()), 'Move');
+	return true;
+}
+
+defaultproperties
+{
+	TickGroup = TG_PostAsyncWork
+}

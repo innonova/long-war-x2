@@ -272,6 +272,12 @@ function Handle(string Line, out array<string> Out)
 		// test aid: which lights reach the hangar's craft).
 		BaseChannels(Args.Length > 1 ? Args[1] : "", Out);
 		return;
+	case "autoplay":
+		// autoplay on|off|stats: XCOM's turns in a mission played by LWX2AutoPlay's rules (a test aid, features/autoplay.md).
+		if (Args.Length > 1 && (Args[1] ~= "on" || Args[1] ~= "off"))
+			class'LWX2AutoPlay'.static.Get(self).SetOn(Args[1] ~= "on");
+		Out.AddItem("autoplay" @ (class'LWX2AutoPlay'.static.Get(self).bOn ? "on" : "off") @ class'LWX2AutoPlay'.static.Get(self).Stats());
+		return;
 	case "reattach":
 		// A test aid: every static mesh component of the map re-attached (after a console 'set' of a property its scene proxy
 		// reads only when made, e.g. bCastHiddenShadow).

@@ -254,6 +254,23 @@ static function bool AnyAlienEver()
 	return false;
 }
 
+/** Whether XCOM had units on the field and none of them stands there now (dead, incapacitated, or gone from play). */
+static function bool SquadDown()
+{
+	local XComGameState_Unit Unit;
+	local int Came;
+
+	foreach `XCOMHISTORY.IterateByClassType(class'XComGameState_Unit', Unit)
+	{
+		if (Unit.GetTeam() != eTeam_XCom || Unit.GetMyTemplate().bIsCosmetic)
+			continue;
+		Came++;
+		if (Unit.IsAlive() && !Unit.IsIncapacitated() && !Unit.bRemovedFromPlay)
+			return false;
+	}
+	return Came > 0;
+}
+
 function CheckSwept()
 {
 	local XComGameState_Unit Unit;
@@ -270,6 +287,15 @@ function CheckSwept()
 		class'LWMissionSquads'.static.SpawnAtEWPods();
 		class'LWMissionSquads'.static.SpawnCivilians();
 		class'LWMeld'.static.Place();
+	}
+	// No one of XCOM's left standing on the field: the mission lost, as EW ends it (dead, bleeding out or unconscious;
+	// the rest evacuated). XCOM 2 leaves that to each mission's kismet too, and on an EW map nothing ended it: the turns
+	// cycled with no XCOM unit for ever (autoplay's first mission, 2026-11-28).
+	if (SquadDown())
+	{
+		`log("LongWarX2: missions: no one of XCOM's left standing: the mission is lost", , 'LongWarX2');
+		`TACTICALRULES.EndBattle(XGBattle_SP(`BATTLE).GetAIPlayer());
+		return;
 	}
 	NoReinforcements();
 	LongWarObjectives();
