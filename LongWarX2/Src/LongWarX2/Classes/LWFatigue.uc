@@ -108,6 +108,42 @@ static function Apply()
 }
 
 /** Wearing Long War's psi armour (its item 65, LWArmor_65). */
+/**
+ * War of the Chosen's traits (its negative ones rolled after a mission on the will it lost, XComGameStateContext_
+ * StrategyGameRule) cured as they come: Long War has none (the campaign runner's alert, 2026-11-28:
+ * eAlert_NegativeTraitAcquired). The will system itself stays: Long War's fatigue shows as its Tired.
+ */
+static function NoTraits()
+{
+	local XComGameState_HeadquartersXCom XComHQ;
+	local XComGameState_Unit Unit;
+	local XComGameState NewGameState;
+	local StateObjectReference Ref;
+	local name T;
+	local string Taken;
+
+	XComHQ = XComGameState_HeadquartersXCom(`XCOMHISTORY.GetSingleGameStateObjectForClass(class'XComGameState_HeadquartersXCom', true));
+	if (XComHQ == none)
+		return;
+	foreach XComHQ.Crew(Ref)
+	{
+		Unit = XComGameState_Unit(`XCOMHISTORY.GetGameStateForObjectID(Ref.ObjectID));
+		if (Unit == none || Unit.AcquiredTraits.Length == 0)
+			continue;
+		if (NewGameState == none)
+			NewGameState = class'XComGameStateContext_ChangeContainer'.static.CreateChangeState("Long War X2: no War of the Chosen traits");
+		Unit = XComGameState_Unit(NewGameState.ModifyStateObject(class'XComGameState_Unit', Unit.ObjectID));
+		Taken = "";
+		foreach Unit.AcquiredTraits(T)
+			Taken @= string(T);
+		// (XCOM 2's own cure, as its Infirmary's: every negative trait gone.)
+		Unit.RecoverFromAllTraits(NewGameState);
+		`log("LongWarX2: War of the Chosen's traits taken off" @ Unit.GetFullName() $ ":" $ Taken, , 'LongWarX2');
+	}
+	if (NewGameState != none)
+		`XCOMGAME.GameRuleset.SubmitGameState(NewGameState);
+}
+
 static function bool InPsiArmor(XComGameState_Unit Unit)
 {
 	local XComGameState_Item Armor;

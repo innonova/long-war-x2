@@ -167,7 +167,7 @@ function bool Act(XComGameState_Unit Unit)
 	// (Soldiers leave once no alien is left and no VIP is still to be got out; the VIP at once.)
 	if ((!Unit.IsSoldier() || (!AnyAlienAlive() && !VIPOnField())) && Named(Unit, Cache, "Evac", true))
 		return true;
-	if (Seen.Length == 0 && Named(Unit, Cache, "Interact"))
+	if (Seen.Length == 0 && Interact(Unit, Cache))
 		return true;
 	if (Unit.ActionPoints.Length > 0 && MoveOn(Unit, Seen.Length > 0))
 		return true;
@@ -382,6 +382,24 @@ function bool Shoot(XComGameState_Unit Unit, GameRulesCache_Unit Cache, int Min)
 	return Use(Unit, BestAction, BestIndex, "at" @ BestTarget @ "(" $ BestHit $ "%)");
 }
 
+/** An objective's interaction (a bomb's disarm, a hack, a relay …); not a door's, which toggles and so is always there
+ *  (1,140 doors opened in one stalemate). */
+function bool Interact(XComGameState_Unit Unit, GameRulesCache_Unit Cache)
+{
+	local AvailableAction Action;
+	local X2AbilityTemplate T;
+
+	foreach Cache.AvailableActions(Action)
+	{
+		T = TemplateOf(Action);
+		if (Action.AvailableCode != 'AA_Success' || T == none || InStr(Caps(string(T.DataName)), "INTERACT") == INDEX_NONE
+			|| InStr(Caps(string(T.DataName)), "DOOR") != INDEX_NONE || InStr(Caps(string(T.DataName)), "WINDOW") != INDEX_NONE)
+			continue;
+		return Use(Unit, Action, 0, "");
+	}
+	return false;
+}
+
 static function bool IsPlainShot(name N)
 {
 	return InStr(string(N), "StandardShot") != INDEX_NONE || InStr(string(N), "StandardFire") != INDEX_NONE;
@@ -414,7 +432,7 @@ function bool MoveOn(XComGameState_Unit Unit, bool bEnemiesSeen)
 	local array<TTile> Path, BestPath;
 	local TTile T, Goal;
 	local vector Middle, P;
-	local float Score, BestScore, Dist, ToGoal;
+	local float Score, BestScore, Dist, ToGoal, Here;
 	local int dx, dy, Squad, Best;
 	local string GoalName;
 
@@ -454,6 +472,7 @@ function bool MoveOn(XComGameState_Unit Unit, bool bEnemiesSeen)
 		WhyIdle = "at" @ GoalName;
 		return false;
 	}
+	Here = VSize(World.GetPositionFromTileCoordinates(Unit.TileLocation) - World.GetPositionFromTileCoordinates(Goal)) / 96.0;
 	BestScore = -1000000;
 	for (dx = -12; dx <= 12; dx += 2)
 		for (dy = -12; dy <= 12; dy += 2)
@@ -466,6 +485,10 @@ function bool MoveOn(XComGameState_Unit Unit, bool bEnemiesSeen)
 				continue;
 			P = World.GetPositionFromTileCoordinates(T);
 			ToGoal = VSize(P - World.GetPositionFromTileCoordinates(Goal)) / 96.0;
+			// (Hunting with nothing in sight: only a tile nearer the goal than this one, so a goal out of reach shows as
+			// "no tile nearer" in the log instead of the squad pacing back and forth, the landed UFO's stalemate.)
+			if (!bEnemiesSeen && ToGoal >= Here - 0.5)
+				continue;
 			Score = (bEnemiesSeen && Nearest != none) ? -Abs(ToGoal - 8) * 4 : -ToGoal * 4;
 			Dist = VSize(P - Middle) / 96.0;
 			// (Near the squad while fighting; free to go once the goal is the mission's own.)
@@ -485,7 +508,7 @@ function bool MoveOn(XComGameState_Unit Unit, bool bEnemiesSeen)
 		}
 	if (BestPath.Length < 2)
 	{
-		WhyIdle = "no path toward" @ GoalName @ "at" @ Goal.X @ Goal.Y @ Goal.Z;
+		WhyIdle = "no tile nearer" @ GoalName @ "at" @ Goal.X @ Goal.Y @ Goal.Z @ "within one move (" $ int(Here) @ "tiles away)";
 		return false;
 	}
 	if (!XComTacticalController(GetALocalPlayerController()).GameStateMoveUnitSingle(XGUnit(Unit.GetVisualizer()), BestPath))

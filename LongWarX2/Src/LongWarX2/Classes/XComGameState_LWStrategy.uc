@@ -1906,6 +1906,7 @@ static function Arrived()
 	class'LWWounds'.static.Apply();
 	class'LWGearRepair'.static.Apply();
 	class'LWFatigue'.static.Apply();
+	class'LWFatigue'.static.NoTraits();
 	CheckMissionBack();
 	SyncResearch();
 }

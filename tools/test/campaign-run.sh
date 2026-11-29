@@ -96,7 +96,16 @@ mission() {
   missions=$((missions+1))
   log "mission $missions: $label"
   lw "act $n" >/dev/null
-  if ! waitscreen 'UILWSquadSelect' 40 >/dev/null; then log "mission $missions: no squad select"; settle; return; fi
+  if ! waitscreen 'UILWSquadSelect' 40 >/dev/null; then
+    # (Logged as a problem, photographed, and the decision resolved so the campaign goes on: it had been tried again and
+    # again, 83 times in the second run.)
+    log "PROBLEM mission $missions ($label): no squad select ($(state | cut -c1-120))"
+    shot "no-squad-select-$missions"
+    missions=$((missions-1))
+    settle
+    lw "resolve $n won" >/dev/null
+    return
+  fi
   sleep 3
   click "LAUNCH" >/dev/null
   if ! waitscreen 'UILWDropShipBriefing' 300 >/dev/null; then softlock "mission $missions: no briefing after LAUNCH"; return; fi
@@ -176,8 +185,9 @@ scp -q wingpu:lwx2-campaign.log "$out/Launch.log" 2>/dev/null
   echo
   echo "$reports council reports of $months, $missions missions, $intercepts interceptions, $stalemates stalemates, $stuck soft locks, $crashes crashes, in $(( (SECONDS - start) / 60 )) minutes."
   echo
-  echo "## Stalemates, soft locks and crashes"; grep -E "STALEMATE|SOFT LOCK|CRASH" "$out/run.log" || echo "none"
+  echo "## Stalemates, soft locks, problems and crashes"; grep -E "STALEMATE|SOFT LOCK|PROBLEM|CRASH" "$out/run.log" || echo "none"
   echo; echo "## The bot's refused actions"; grep -h "autoplay: .*FAILED" "$out"/Launch.log 2>/dev/null | sed 's/^\[[0-9.]*\] LongWarX2: LongWarX2: //' | sort | uniq -c | sort -rn | head -30 || true
+  echo; echo "## XCOM 2's alerts closed, War of the Chosen traits cured"; grep -hE "XCOM 2's alert closed|traits taken off|popup queued" "$out"/Launch.log 2>/dev/null | sed -E 's/^\[[0-9.]+\] LongWarX2: LongWarX2: //' | sort | uniq -c | sort -rn | head -20 || true
   echo; echo "## Errors and script warnings (the known noise left out)"
   grep -hE "Error:|ScriptWarning|Accessed None|Assertion" "$out"/Launch.log 2>/dev/null | grep -vE "NetIndex|Redscreen|Corrupt texture|LoadAnIniFile|Missing bulk" | sed -E 's/^\[[0-9.]+\] //' | sort | uniq -c | sort -rn | head -40 || true
   echo; echo "## Abilities the bot used"; grep -h "autoplay: " "$out"/Launch.log 2>/dev/null | grep -v FAILED | sed -nE 's/.*autoplay: [^:]*: ([A-Za-z_0-9]+) .*/\1/p' | sort | uniq -c | sort -rn | head -60 || true

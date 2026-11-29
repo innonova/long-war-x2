@@ -69,3 +69,21 @@ alien, and end missions both ways, so that what breaks shows up in the log rathe
 - **A question for the person:** Long War's soldiers, MECs and SHIVs have XCOM 2's evac flare (`PlaceEvacZone`), which EW
   and Long War do not have (chat #1002).
 - `tools/test/bot-mission.sh [council id|-] [max turns] [killaliens]`: one mission with the bot.
+
+## Report (2026-11-29 night, the second campaign run: 6 hours)
+
+`logs/campaign/20261128-2248/` (not committed): 17 missions played by the bot from squad select back to EW's base, 9
+interceptions on EW's screen, council requests, the first council report, no crash. Found:
+- **XCOM 2's strategy alerts at EW's base:** "LOW ON ENGINEERS" (the Avenger, covert actions, the Resistance Ring) came up
+  after four missions; while one stood on the stack squad select no longer opened (the run's last hour). **Fixed:** XCOM 2's
+  `UIAlert`s are closed as they open at EW's base, each logged (`UIScreenListener_LWX2NoXCom2Alerts`); EW's own alerts are
+  ours (`UILWEWAlert`).
+- **War of the Chosen's negative traits:** soldiers acquired them after missions (`eAlert_NegativeTraitAcquired` queued).
+  Long War has none. **Fixed:** cured as the strategy layer opens after a mission, with XCOM 2's own cure
+  (`LWFatigue.NoTraits`, `RecoverFromAllTraits`), each logged. The will system stays: Long War's fatigue shows as Tired.
+- **Stalemates:** a landed UFO, the squad walking toward one alien for 60 turns (the bot now only takes a tile nearer its
+  target when hunting, and says "no tile nearer … at x y z" when there is none: the next run tells whether that alien was
+  out of reach); an abduction where the bot opened a door 1,140 times (doors toggle: now left out of its interactions).
+- **The runner:** a mission whose squad select does not open is reported once (PROBLEM, photographed) and resolved, not
+  tried again; the report lists XCOM 2's alerts closed and the traits cured.
+- XCOM 2's log: one `MovementBorder: GenerateLoops has an infinite loop at tile 36 59 1` (a map's movement border), noted.
