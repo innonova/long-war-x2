@@ -711,6 +711,14 @@ static function string UseEWAtmosphere(Actor Spawner)
 			Spawner.ConsoleCommand("set ExponentialHeightFogComponent LightInscatteringColor (R=" $ D.Fog.Inscatter.R $ ",G=" $ D.Fog.Inscatter.G $ ",B=" $ D.Fog.Inscatter.B $ ",A=255)");
 		if (D.Fog.Opposite.A > 0)
 			Spawner.ConsoleCommand("set ExponentialHeightFogComponent OppositeLightColor (R=" $ D.Fog.Opposite.R $ ",G=" $ D.Fog.Opposite.G $ ",B=" $ D.Fog.Opposite.B $ ",A=255)");
+		// (The rest as EW's fog has them: its maps never set them, so they are its struct's defaults (WorldInfo's
+		// XComHeightFog: opacity 1, from the camera on, inscattering at full brightness); XCOM 2's lighting level's own
+		// had the fog start 2048 units out, about where the ground is, at half the inscattering. 2026-11-29.)
+		Spawner.ConsoleCommand("set ExponentialHeightFogComponent FogMaxOpacity 1");
+		Spawner.ConsoleCommand("set ExponentialHeightFogComponent StartDistance 0");
+		Spawner.ConsoleCommand("set ExponentialHeightFogComponent LightTerminatorAngle 45");
+		Spawner.ConsoleCommand("set ExponentialHeightFogComponent OppositeLightBrightness 0.2");
+		Spawner.ConsoleCommand("set ExponentialHeightFogComponent LightInscatteringBrightness 1");
 		if (D.Fog.Height >= 0 && !Fog.bStatic)
 			Fog.SetLocation(vect(0, 0, 1) * D.Fog.Height + Fog.Location * vect(1, 1, 0));
 		// (Switched on again, so the renderer takes the new values.)

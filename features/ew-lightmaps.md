@@ -367,3 +367,12 @@ port before, after).
 EW's terror bar capture is warm brown, which neither matches; its terror variant's lighting is the next thing to read
 there.
 
+**EW's fog, read further** (for its haze, the Trainyard's pink and the terror bar's warm brown): EW's maps set only its
+density, height, falloff and two colours; the rest are WorldInfo's `XComHeightFog` defaults (opacity 1, start 0,
+inscattering brightness 1, opposite 0.2, terminator 45°; EW's Engine.upk through upkit). The mod had set only the first
+five, so XCOM 2's lighting level's own stayed: the fog starting 2048 units out (about where the ground is) at half the
+inscattering. EW's are set now. On screen that changed little: XCOM 2's height fog comes out far weaker per unit of
+density than EW's looks (density 0.015 adds little, 0.2 veils the scene; the falloff barely matters). The strength
+(`EWFogScale`) needs EW and the port at the same spot to set; open. The terror bar (URB_Bar_Terror, its own EW map)
+measures as bright as EW's (66,79,79 against 61,62,56) but cool where EW's is warm, which is that fog.
+
