@@ -100,3 +100,15 @@ interceptions on EW's screen, council requests, the first council report, no cra
 - **The landed UFO stalemates:** on `LWX2_LSupplyShip_RockyGorge` XCOM 2's reach report gives every unit, soldiers and
   aliens alike, 1 tile ("Soldier:1/0"): nobody can move. On the test machine that map is converter 96's with a later plot
   (the all-maps reconversion was stopped part-way, 2026-11-28); to be converted again and looked at after the run.
+
+## Report (2026-11-29 morning, the third run: three months)
+
+`logs/campaign/20261129-0505/`: three game months in 4 hours 19 minutes: 20 missions, 14 interceptions, 3 council
+reports; no soft lock; XCOM 2's alerts closed as they opened (LOW ON ENGINEERS, LOW ON SCIENTISTS).
+- **The Seeker's cloak crash** (one crash, the runner restarting the game and going on): fixed and checked: a Seeker made
+  to cloak, five turns passed, the cloak ended and the game went on; no "NULL PlaceNode" in the log.
+- **The evac flare** is gone from every soldier (`use * PlaceEvacZone`: none has it); `Evac` is still theirs.
+- **The two stalemates** were maps nobody could move on (`LSupplyShip_RockyGorge`, `DLC1_2_CnfndLight`): stale on the
+  test machine (older conversions with later plots, the all-maps reconversion stopped part-way). Converted again: the
+  soldiers reach 380 to 600 tiles each. Not a player's problem (the download converts every map afresh); the test
+  machine's maps are all being converted again so the runs test what players get.
