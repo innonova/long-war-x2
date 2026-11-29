@@ -42,6 +42,8 @@ struct LWX2Piece
 	// (A wide breakable piece written as a floor, for the plot writer (ew-plot.ts: XComFracLevelActor.bIsFloor); here only
 	// so the ini reads without "Unknown member Floor" in the log.)
 	var bool Floor;
+	/** EW casts no live shadow from it (its shadow is baked): the plot's piece casts none (ew-plot.ts); here so the line parses. */
+	var bool NoDynamicShadow;
 	var name CoverForce;
 	/** Seen through (EW's windows, foliage, cars) and windows: the plot sets them too. */
 	var bool BlocksSight, Window;
@@ -440,6 +442,11 @@ var config float LightScale;
  */
 var config bool EWAtmosphere;
 var config float EWSunScale;
+/** EW's sky light on its mission maps, at its brightness × EWSkyScale (0: none), in our light-mapped material (SkyOnLightmaps).
+ *  UE3 never baked a sky light: it added its colour as an ambient term on every surface as it drew, light-mapped ones too, so
+ *  it is in no light map (the Trainyard's purple dusk, its sky light 1.0, came out near black without it: aek's
+ *  very-dark.png, 2026-11-29). */
+var config float EWSkyScale;
 /** Every piece of a mission map in EW's light maps (the plot writer reads it too, ew-maps.ts): EW's static lights then light
  *  the units only (UnitsOnly). */
 var config bool PlotLightmapEverywhere;
@@ -668,7 +675,7 @@ static function string UseEWAtmosphere(Actor Spawner)
 	local EmitterSpawnable Em;
 	local array<Actor> Placed;
 	local Actor A;
-	local int Suns, Off, Emitters;
+	local int Suns, Skies, Off, Emitters;
 
 	if (!default.EWAtmosphere || !OnOwnPlot())
 		return "XCOM 2's environment kept";
@@ -753,6 +760,10 @@ static function string UseEWAtmosphere(Actor Spawner)
 			Sun.ReattachComponent(Sun.LightComponent);
 			Suns++;
 		}
+	// EW's sky light, in our light-mapped material (EWSkyScale; SkyOnLightmaps).
+	Skies = SkyOnLightmaps(Spawner, default.EWSkyScale);
+	if (Skies > 0)
+		FogNote $= ", EW's sky light on" @ Skies @ "light-mapped materials";
 	// EW's level's own emitters (its fires, smoke, sparks: the terror bar's 87), as in the base; once (a loaded battle comes
 	// here again).
 	foreach Spawner.AllActors(class'EmitterSpawnable', Em)
@@ -1070,6 +1081,62 @@ static function int SetTonemapper(Actor Spawner, bool bFilmic)
 				n++;
 			}
 	return n;
+}
+
+/**
+ * EW's sky light on every light-mapped piece of the mission map: our material's SkyUpper and SkyLower (UE3's sky term:
+ * the two colours blended by which way the surface faces, times its diffuse; tools/materials/add-sky.ts), EW's colour in
+ * linear light as UE3 takes a light's colour, × its brightness (upper) and its lower brightness, × Scale. XCOM 2's own sky
+ * light reaches none of our material (tried: no change on the ground at any brightness, and the units turned green).
+ * Returns how many materials took it; also the control port's ewsky.
+ */
+static function int SkyOnLightmaps(Actor Spawner, float Scale)
+{
+	local LWX2Light L;
+	local LinearColor Upper, Lower, C;
+	local MaterialInstanceConstant MIC;
+	local array<MaterialInstanceConstant> Seen;
+	local Actor A;
+	local StaticMeshComponent Comp;
+	local bool bAny;
+	local int k;
+
+	foreach Map().Lights(L)
+	{
+		if (L.Kind != 'Sky')
+			continue;
+		C = ColorToLinearColor(L.Color);
+		C.R = C.R ** 2.2;
+		C.G = C.G ** 2.2;
+		C.B = C.B ** 2.2;
+		Upper.R += C.R * L.Brightness * Scale;
+		Upper.G += C.G * L.Brightness * Scale;
+		Upper.B += C.B * L.Brightness * Scale;
+		Lower.R += C.R * L.Lower * Scale;
+		Lower.G += C.G * L.Lower * Scale;
+		Lower.B += C.B * L.Lower * Scale;
+		bAny = true;
+	}
+	if (!bAny)
+		return 0;
+	foreach Spawner.AllActors(class'Actor', A)
+		foreach A.AllOwnedComponents(class'StaticMeshComponent', Comp)
+			for (k = 0; k < Comp.GetNumElements(); k++)
+			{
+				MIC = MaterialInstanceConstant(Comp.GetMaterial(k));
+				if (MIC == none || MIC.Parent == none || Seen.Find(MIC) != INDEX_NONE || InStr(PathName(MIC.Parent), "M_EWLightmappedLit") == INDEX_NONE)
+					continue;
+				Seen.AddItem(MIC);
+				MIC.SetVectorParameterValue('SkyUpper', Upper);
+				MIC.SetVectorParameterValue('SkyLower', Lower);
+			}
+	return Seen.Length;
+}
+
+/** A test aid (the control port's ewsky): EW's sky light on the light-mapped pieces at its brightness × Scale. */
+static function string TuneSky(Actor Spawner, float Scale)
+{
+	return "ok sky light on" @ SkyOnLightmaps(Spawner, Scale) @ "light-mapped materials at" @ Scale @ "x EW's";
 }
 
 /**

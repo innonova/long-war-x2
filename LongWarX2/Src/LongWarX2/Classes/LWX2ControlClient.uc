@@ -670,6 +670,10 @@ function Handle(string Line, out array<string> Out)
 		Out.AddItem(class'LWX2EWMapPieces'.static.TuneLook(self, Args.Length > 1 ? float(Args[1]) : -1.0, Args.Length > 2 ? float(Args[2]) : -1.0,
 			Args.Length > 3 ? float(Args[3]) : -1.0));
 		return;
+	case "ewsky":
+		// ewsky <scale>: a mission map's EW sky lights at their brightness × scale (a test aid; EWSkyScale).
+		Out.AddItem(class'LWX2EWMapPieces'.static.TuneSky(self, Args.Length > 1 ? float(Args[1]) : 1.0));
+		return;
 	case "screencam":
 		// screencam <XCOM 2's camera name> <forward> <right> <up>: that camera moved from EW's (a test aid, ScreenCameraShifts).
 		if (Args.Length > 4)

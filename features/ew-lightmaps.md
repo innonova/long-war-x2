@@ -323,10 +323,47 @@ aek, 2026-11-28: inside is very dark (`logs/dark-inside.png`), and in some state
   put into the game blind; the aid stays for when the state is found (the person's shot is the night store "in very specific
   circumstances").
 
-## Notes (2026-11-29, a night map far too dark)
+## Report (2026-11-29, the Trainyard far too dark: EW's sky light, and shadows EW never cast)
 
 aek, 2026-11-29, on download 8f48d92: `logs/very-dark.png`, `URB_Trainyard` at night: the ground round the squad nearly
 black. 8f48d92 has the first build where EW's light maps draw on missions, calibrated on the convenience store's interior
 by day (`PlotLightmapBrightness` 0.04, `EWSunScale` 1.0, measured against EW's save on that map). Night maps were not
 measured. Next: EW's own view of the Trainyard at night (a save of the person's on it, or the harness), then the night
 maps' light maps and moon against it.
+
+**EW's own view.** No save of the person's is on the Trainyard. Their Game 55 save (`save1753`) has a council mission
+waiting at the Geoscape; its map command was pointed at `URB_Trainyard` (xcomsave's `json2xcom`, `m_strMapCommand`) and
+the mission launched in EW on wingpu: `logs/compare/night/ew-trainyard.png`. The Trainyard is not a night map: EW lists it
+as day, lit as a dusk, a purple-red ground (46,26,42 to 66,40,55) under a low orange sun and a pink haze. The port had
+8,9,14.
+
+**Found, by switching things live on the mission:**
+- **The dark disc** round the squad in the person's picture is not light: it is XCOM 2's fog of war, whose tint over the
+  unseen tiles was brighter than the near-black scene. It went with the scene's light.
+- **EW's sky light** (Trainyard: brightness 1, (101,91,144)) is most of that map's light. UE3 never baked a sky light: it
+  added it on every surface as it drew, light-mapped ones too, as the upper and lower sky colours blended by which way the
+  surface faces. The converter had marked it baked, and the plot and the mod never placed it. XCOM 2's own sky light
+  (`SkyLightComponent`) reaches none of our light-mapped material (no change on the ground at any brightness; the units
+  turned green), so the term is in our material now: `SkyUpper`, `SkyLower`, the vertex normal's height, × the diffuse,
+  added to the light-map term (`tools/materials/add-sky.ts`, which writes the nodes into `LWX2Lightmap.upk`: the SDK
+  editor's paste did not take the T3D this time; the editor then compiled and saved it, 55 → 61 instructions). The mod
+  sets them on every light-mapped piece at the battle's start from EW's sky light, its colour in linear light as UE3 takes
+  a light's colour, × its brightness × `EWSkyScale` (1). Black by default: the base and maps without a sky light are as
+  they were.
+- **Shadows EW never cast:** 269 of the Trainyard's 1,060 pieces (the background mountains and cliffs, the terrain planes,
+  trees, foliage, the trains) have `bCastDynamicShadow` off in EW: their shadows are baked. The port had them all casting
+  live shadows from EW's live sun; the mountains and the terrain shaded the play area from its low sun. Converter 101
+  writes `NoDynamicShadow=true` and the plot's piece casts none. (Upkit's writer also needed help: it moves an editor
+  package's header but not the thumbnail table's offset, and the editor crashed reading it; `add-sky.ts` moves it.)
+
+**Measured** (the port's drop zone, not EW's council start; the map has one drop zone and EW's council mission landed
+elsewhere): the ground 35,28,35 (was 8,9,14), a purple dusk; EW's 46,26,42 to 66,40,55 is redder and brighter. Still
+short: EW's low sun (16° up) adds almost nothing to the port's ground (it starts to light it from about 25°: shadow or
+angle, not settled), and EW's pink haze (its height fog, 79,67,80) shows little in XCOM 2. The night highway, which has
+no sky light, still matches EW (24,37,44 against 25,35,46). `logs/compare/night/trainyard-ew-before-after.png` (EW, the
+port before, after).
+
+**Seen on the way, open:** the night bar (sky light 0.75, blue) reads bluer with the sky term (35,44,74 → 48,57,97);
+EW's terror bar capture is warm brown, which neither matches; its terror variant's lighting is the next thing to read
+there.
+

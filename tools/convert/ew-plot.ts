@@ -23,7 +23,7 @@ export interface EWMap {
   playCenter: number[]
   playExtent: number[]
   dropZones: number[][]
-  pieces: { mesh: string; loc: number[]; rot: number[]; scale: number[]; materials: string[]; backdrop: boolean; fractured: boolean; cover: string[]; frac?: { indices: number; minZ: number; maxZ: number; toughness: string }; lightmap?: PieceLightmap }[]
+  pieces: { mesh: string; loc: number[]; rot: number[]; scale: number[]; materials: string[]; backdrop: boolean; fractured: boolean; noDynamicShadow: boolean; cover: string[]; frac?: { indices: number; minZ: number; maxZ: number; toughness: string }; lightmap?: PieceLightmap }[]
   /** EW's doors (ew-map.ts): mesh, AnimTree, AnimSets, physics, where, the idle animation, the interaction points. */
   doors: { mesh: string; materials: string[]; tree: string; physics: string; sets: string[]; loc: number[]; rot: number[]; scale: number[]; idle: string; blocksSight: boolean; window: boolean; points: Record<string, string>[] }[]
   looks: Map<string, { kind: string; diffuse: string; normal: string; mask: string; tile?: number }>
@@ -84,6 +84,7 @@ export function readSection(text: string): EWMap {
         materials: mats ? mats.split(',').map((s) => s.replace(/"/g, '')) : [],
         backdrop: /Backdrop=true/.test(line),
         fractured: /Fractured=true/.test(line),
+        noDynamicShadow: /NoDynamicShadow=true/.test(line),
         frac: (() => {
           const f = /Frac=\(Indices=(\d+),MinZ=([-\d.]+),MaxZ=([-\d.]+),Toughness=(\w+)\)/.exec(line)
           return f ? { indices: Number(f[1]), minZ: Number(f[2]), maxZ: Number(f[3]), toughness: f[4]! } : undefined
@@ -529,6 +530,9 @@ export function writePlot(template: Uint8Array, map: EWMap, settings: PlotSettin
     }
     if (mats.length)
       set(ctags, { name: 'Materials', type: 'ArrayProperty', arrayIndex: 0, value: bin((w) => { w.i32(mats.length); mats.forEach((m) => w.i32(m)) }) })
+    // (No live shadow where EW cast none: its shadow is in EW's baked light; from the live sun, a low one most of all, the
+    // mountains and the terrain shaded the whole play area. Converter 101, aek's very-dark.png.)
+    if (piece.noDynamicShadow) set(ctags, tBool('bCastDynamicShadow', false))
     if (piece.backdrop)
       for (const b of ['CollideActors', 'BlockActors', 'BlockZeroExtent', 'BlockNonZeroExtent', 'BlockRigidBody']) set(ctags, tBool(b, false))
     // (A window's pane let through by traces, a grenade's arc among them: EW's glass broke as it was hit, ours is not
