@@ -33,8 +33,6 @@ var LWX2UIDisplay ShownOn;
 var Object MovieObject;
 /** The help bar buttons attached (HelpButton), as <container>.<L|R>.<button>, for their layout. */
 var array<string> HelpButtons;
-/** When an EW screen last took a click at the button's release (ClickNow), for dropping its delayed copy. */
-var float ClickTaken;
 
 /** The presentation layer up now (the strategy layer's, or the shell's for EW's game creation screens): the test aids'. */
 static function XComPresentationLayerBase AnyPres()
@@ -645,12 +643,17 @@ static function LogClick(UIScreen S, int cmd, int arg)
  */
 function int ClickNow(int cmd, int arg)
 {
+	local LWX2ClickClock Clock;
+
+	if (cmd != class'UIUtilities_Input'.const.FXS_L_MOUSE_DOWN && cmd != class'UIUtilities_Input'.const.FXS_L_MOUSE_UP_DELAYED)
+		return cmd;
+	Clock = class'LWX2ClickClock'.static.Get(self);
 	if (cmd == class'UIUtilities_Input'.const.FXS_L_MOUSE_DOWN && (arg & class'UIUtilities_Input'.const.FXS_ACTION_RELEASE) != 0)
 	{
-		class'UILWEWScreen'.default.ClickTaken = WorldInfo.TimeSeconds;
+		Clock.ClickTaken = WorldInfo.TimeSeconds;
 		return class'UIUtilities_Input'.const.FXS_L_MOUSE_UP_DELAYED;
 	}
-	if (cmd == class'UIUtilities_Input'.const.FXS_L_MOUSE_UP_DELAYED && WorldInfo.TimeSeconds - class'UILWEWScreen'.default.ClickTaken < 0.6)
+	if (cmd == class'UIUtilities_Input'.const.FXS_L_MOUSE_UP_DELAYED && WorldInfo.TimeSeconds - Clock.ClickTaken < 0.6)
 		return 0;
 	return cmd;
 }

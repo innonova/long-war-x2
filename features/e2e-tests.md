@@ -203,3 +203,7 @@ this way. Every EW screen acted on the delayed one and read the mouse then; the 
 was the one where the mouse stayed put. wingpu's scripted clicks never move, so the tests never saw it. **Fixed (to be
 built):** `UILWEWScreen.ClickNow`, called first by each EW screen's handler: the release is the click, its delayed copy
 dropped on whatever EW screen it reaches (the click may have opened another).
+- **Checked:** ENGINEERING, then BUILD FACILITIES clicked with the mouse moved 300 px away at once (`click.ps1` then a
+  hover elsewhere, as a hand moves on): the facility view opened on that click, taken at the release
+  (`click 390 arg 32` then `option Build Facilities`); the delayed copy did nothing on the new screen. The shared mark
+  lives on a helper actor (`LWX2ClickClock`: default properties are read-only at run time).
