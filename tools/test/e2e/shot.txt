@@ -5,6 +5,8 @@
 # this one can leave the selected soldier with one.)
 until state|selected_ap=2|key:Tab|6
 lw inview
+# (Where no tile of the map sees the nearest alien: a Sectoid dropped 5 tiles from the squad instead, in sight.)
+until enemies|visible to teams eTeam_XCom|spawn LWX2Char_4 5 4|2
 waitfor busy=0 60
 wait 3
 lwsee state|selected_ap=2
