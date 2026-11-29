@@ -73,7 +73,7 @@ static function X2CharacterTemplate SHIVTemplate(LWSHIVs.LWSHIVBody B)
 	}
 	T.Abilities.AddItem('Loot');
 	T.Abilities.AddItem('Evac');
-	T.Abilities.AddItem('PlaceEvacZone');
+	// (No evac flare: EW has none, X2DownloadableContentInfo_LongWarX2.NoEvacFlare.)
 	T.Abilities.AddItem('LiftOffAvenger');
 	T.CharacterBaseStats[eStat_HP] = S.HP + B.HP + B.RepairHP;
 	T.CharacterBaseStats[eStat_Offense] = S.Aim;

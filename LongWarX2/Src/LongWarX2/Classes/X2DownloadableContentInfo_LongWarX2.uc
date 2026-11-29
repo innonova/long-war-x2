@@ -129,6 +129,23 @@ static event OnPreMission(XComGameState StartGameState, XComGameState_MissionSit
 }
 
 /** Templates are built: Long War's classes armed in War of the Chosen's Skirmish Mode; XCOM 2's techs hidden behind Long War's; Long War's weapons given XCOM 2's looks. */
+/**
+ * XCOM 2's evac flare (PlaceEvacZone: an evac zone anywhere, then out of the mission from it) taken from XCOM's soldiers:
+ * Enemy Within and Long War have nothing like it; a mission's way out is EW's Skyranger, where the council's and EXALT's
+ * missions place the zone (aek, 2026-11-29: "lets remove it ... a faithful reproduction as a starting point"; found by the
+ * mission bot, features/autoplay.md). Evac itself stays, for that zone. The MEC and SHIV templates no longer add it.
+ */
+static function NoEvacFlare()
+{
+	local array<X2DataTemplate> Templates;
+	local X2DataTemplate T;
+
+	class'X2CharacterTemplateManager'.static.GetCharacterTemplateManager().FindDataTemplateAllDifficulties('Soldier', Templates);
+	foreach Templates(T)
+		if (X2CharacterTemplate(T) != none)
+			X2CharacterTemplate(T).Abilities.RemoveItem('PlaceEvacZone');
+}
+
 static event OnPostTemplatesCreated()
 {
 	class'LWX2SkirmishWeapons'.static.AddClasses();
@@ -136,6 +153,7 @@ static event OnPostTemplatesCreated()
 	class'LWX2Species'.static.NameCopies();
 	class'LWAlienStats'.static.AddAbilities();
 	class'LWOfficers'.static.AddAbilities();
+	NoEvacFlare();
 	class'X2Ability_LWDamageReduction'.static.AddAbilities();
 	class'X2Ability_LWSecondWave'.static.AddAbilities();
 	class'X2Ability_LWMobileCover'.static.AddAbilities();

@@ -59,7 +59,7 @@ static function X2CharacterTemplate MECTemplate()
 	T.strTargetIconImage = class'UIUtilities_Image'.const.TargetIcon_XCom;
 	T.Abilities.AddItem('Loot');
 	T.Abilities.AddItem('Evac');
-	T.Abilities.AddItem('PlaceEvacZone');
+	// (No evac flare: EW has none, X2DownloadableContentInfo_LongWarX2.NoEvacFlare.)
 	T.Abilities.AddItem('LiftOffAvenger');
 	T.Abilities.AddItem('Interact_OpenDoor');
 	T.CharacterBaseStats[eStat_HP] = S.HP;

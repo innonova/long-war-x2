@@ -87,3 +87,7 @@ interceptions on EW's screen, council requests, the first council report, no cra
 - **The runner:** a mission whose squad select does not open is reported once (PROBLEM, photographed) and resolved, not
   tried again; the report lists XCOM 2's alerts closed and the traits cured.
 - XCOM 2's log: one `MovementBorder: GenerateLoops has an infinite loop at tile 36 59 1` (a map's movement border), noted.
+- **2026-11-29, the evac flare removed** (aek: "yes lets remove it i think we should aim towards a faithful reproduction as
+  a starting point"): `PlaceEvacZone` taken from XCOM 2's soldier template and no longer added to the MEC and SHIV ones
+  (`X2DownloadableContentInfo_LongWarX2.NoEvacFlare`); `Evac` stays for the zone at EW's Skyranger. To be checked in the
+  game after the running campaign run.
