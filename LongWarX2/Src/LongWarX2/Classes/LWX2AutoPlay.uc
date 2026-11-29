@@ -25,6 +25,8 @@ var float IdleSince;
 var string LastLine;
 /** Why the last unit's Act found nothing (logged when a unit is done with action points left). */
 var string WhyIdle;
+/** The reason handed to the overwatch or hunker that follows a move not taken (logged with it). */
+var string LastWhy;
 
 const MaxActions = 4;
 /** A shot below this hit chance is passed over for moving or overwatch. */
@@ -173,6 +175,8 @@ function bool Act(XComGameState_Unit Unit)
 		return true;
 	if (Seen.Length > 0 && Shoot(Unit, Cache, 1))
 		return true;
+	// (With the reason no move was taken, so a stalemate's log names the alien out of reach and where.)
+	LastWhy = WhyIdle;
 	return Named(Unit, Cache, "Overwatch") || Named(Unit, Cache, "HunkerDown");
 }
 
@@ -240,7 +244,8 @@ function bool Use(XComGameState_Unit Unit, AvailableAction Action, int TargetInd
 		Note(Unit, "FAILED" @ T.DataName @ What);
 		return false;
 	}
-	Note(Unit, T.DataName @ What, T.DataName);
+	Note(Unit, T.DataName @ What @ ((LastWhy != "" && (InStr(Caps(string(T.DataName)), "OVERWATCH") != INDEX_NONE || InStr(Caps(string(T.DataName)), "HUNKER") != INDEX_NONE)) ? "(no move: " $ LastWhy $ ")" : ""), T.DataName);
+	LastWhy = "";
 	return true;
 }
 
