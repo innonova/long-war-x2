@@ -112,3 +112,14 @@ reports; no soft lock; XCOM 2's alerts closed as they opened (LOW ON ENGINEERS, 
   test machine (older conversions with later plots, the all-maps reconversion stopped part-way). Converted again: the
   soldiers reach 380 to 600 tiles each. Not a player's problem (the download converts every map afresh); the test
   machine's maps are all being converted again so the runs test what players get.
+
+## Notes (2026-11-29, the fourth run's crash: open)
+
+`logs/campaign/20261129-1319/crash-1.log`; XCOM 2's crash folder on wingpu (`…Logs\XCom-HTPC-NUC-CL469133-2026.11.29-15.44.35-Crash`:
+minidump and a save of the moment). After a mission lost with the squad wiped (SquadDown), the strategy map loaded and
+1.5 s later the game crashed: an access violation reading address 0 at `XCom2.exe+0xccc6a7` (`mov rdx,[rax]` then a
+virtual call through it: a function returned no object), under the script interpreter's frames (`+0x12e267`,
+`+0x159915`, `+0x12e2bc`). No script or mod line in between. The first second of the strategy map is when EW's base
+places its pieces (the earlier campaign-start crash came from there too, but from freed vertex data, not a null object).
+Seen once in about 30 returns from missions over the runs; the earlier test of a wiped squad returned cleanly. Next: whether
+it recurs, and if so whether always after a wiped squad.
