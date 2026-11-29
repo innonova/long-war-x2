@@ -5,6 +5,9 @@
 // headquarters screen's launch (UILWHeadquarters, which this extends).
 class UILWGeoscape extends UILWHeadquarters;
 
+/** The dialog when no soldier can go on a mission (NoSoldierDialog). */
+var string NoSoldierTitle, NoSoldierText;
+
 const MAX_ACTIONS = 6;
 
 var UIText Header, EventsText, StatusText;
@@ -458,6 +461,23 @@ simulated function bool Act(int n)
 }
 
 /** The mission chosen, its site made with the first soldiers able to go, and XCOM 2's squad select opened on it. */
+/**
+ * Told to the player when no soldier can go (all dead, wounded or in the labs; tired ones go all in, as Long War lets them):
+ * the mission's button had done nothing, the reason written only on this screen's development panel (the campaign run
+ * that lost four squads, 2026-11-29).
+ */
+simulated function NoSoldierDialog()
+{
+	local TDialogueBoxData D;
+
+	D.eType = eDialog_Warning;
+	D.strTitle = NoSoldierTitle;
+	D.strText = NoSoldierText;
+	D.strAccept = class'UIUtilities_Text'.default.m_strGenericOK;
+	Movie.Pres.UIRaiseDialog(D);
+	`log("LongWarX2: Geoscape: no soldier is able to go: told", , 'LongWarX2');
+}
+
 simulated function bool ChooseSquad(int Kind, int Index)
 {
 	local int MissionID;
@@ -469,6 +489,7 @@ simulated function bool ChooseSquad(int Kind, int Index)
 	{
 		class'XComGameState_LWStrategy'.static.MissionCancelled();
 		StatusText.SetText("No soldier is able to go.");
+		NoSoldierDialog();
 		return false;
 	}
 	// The Avenger back first when squad select stands the soldiers in its launch bay, as it opens, before this screen loses
@@ -550,5 +571,8 @@ simulated function OnReceiveFocus()
 
 defaultproperties
 {
+	// (Our words: EW has no such message; its squad select would open empty.)
+	NoSoldierTitle = "NO SOLDIERS AVAILABLE"
+	NoSoldierText = "No soldier is able to go on this mission: every soldier is dead, wounded or in training. Hire soldiers in the barracks, or wait for the wounded to recover."
 	InputState = eInputState_Consume;
 }

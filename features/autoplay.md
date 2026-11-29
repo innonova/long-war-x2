@@ -123,3 +123,20 @@ virtual call through it: a function returned no object), under the script interp
 places its pieces (the earlier campaign-start crash came from there too, but from freed vertex data, not a null object).
 Seen once in about 30 returns from missions over the runs; the earlier test of a wiped squad returned cleanly. Next: whether
 it recurs, and if so whether always after a wiped squad.
+
+## Report (2026-11-29 evening, the fourth run: 31 missions)
+
+`logs/campaign/20261129-1319/`: 31 missions, 15 interceptions, 2 council reports in 6 hours; the first run on every map
+converted afresh, and on the click fix.
+- **Both crashes had one cause** (the one recorded above, and a second at 18:52): a mission lost with the squad wiped
+  ended the moment the last soldier fell; their ragdoll settled during the move to the strategy layer and submitted a
+  tactical game state (`eGameRule_SyncTileLocationToCorpse`) that XCOM 2 never took into its history ("Game State Created
+  but Never Added to History", with `eStrategyGameRule_StrategyGameStart` pending), and the strategy map crashed a second
+  after loading. **Fixed:** the mission ends, lost or won, only once the game has shown what happened and is at rest
+  (`VisualizerIdleAndUpToDateWithHistory`; checked every two seconds).
+- **A mission no one can go on:** after four squads lost, every soldier was dead or wounded; the mission's button did
+  nothing, "No soldier is able to go." written only on the Geoscape's development panel. **Fixed:** a dialog, NO SOLDIERS
+  AVAILABLE, in our words (EW has none: its squad select would open empty). Checked with every soldier wounded by the
+  test aid.
+- **Landed UFOs:** three stalemates on landed UFO maps with the soldiers moving 2 or 3 times in 60 turns, on fresh
+  conversions: next.

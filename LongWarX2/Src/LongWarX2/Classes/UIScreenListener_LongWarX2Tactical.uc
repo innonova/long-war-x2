@@ -291,6 +291,12 @@ function CheckSwept()
 	// No one of XCOM's left standing on the field: the mission lost, as EW ends it (dead, bleeding out or unconscious;
 	// the rest evacuated). XCOM 2 leaves that to each mission's kismet too, and on an EW map nothing ended it: the turns
 	// cycled with no XCOM unit for ever (autoplay's first mission, 2026-11-28).
+	// (Either end only once the game has shown what happened and is at rest: ended the moment the last soldier fell, their
+	// ragdoll settled during the move to the strategy layer and submitted a tactical game state XCOM 2 never took into its
+	// history ("Game State Created but Never Added to History: eGameRule_SyncTileLocationToCorpse"), and the strategy map
+	// crashed a second after loading: both of the fourth campaign run's crashes, 2026-11-29. Checked again in two seconds.)
+	if (SquadDown() && !class'XComGameStateVisualizationMgr'.static.VisualizerIdleAndUpToDateWithHistory())
+		return;
 	if (SquadDown())
 	{
 		`log("LongWarX2: missions: no one of XCOM's left standing: the mission is lost", , 'LongWarX2');
@@ -355,6 +361,9 @@ function CheckSwept()
 			Alive++;
 	}
 	if (Came == 0 || Alive > 0)
+		return;
+	// (The last alien's death shown and its body at rest first, as for a lost squad above.)
+	if (!class'XComGameStateVisualizationMgr'.static.VisualizerIdleAndUpToDateWithHistory())
 		return;
 	bSwept = true;
 	if (HUD() != none)
