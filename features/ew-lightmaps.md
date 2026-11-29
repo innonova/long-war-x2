@@ -322,3 +322,11 @@ aek, 2026-11-28: inside is very dark (`logs/dark-inside.png`), and in some state
   and without (45,51,40 both), so the roof's shadow is not missing in that state, and the bright state did not come up. Not
   put into the game blind; the aid stays for when the state is found (the person's shot is the night store "in very specific
   circumstances").
+
+## Notes (2026-11-29, a night map far too dark)
+
+aek, 2026-11-29, on download 8f48d92: `logs/very-dark.png`, `URB_Trainyard` at night: the ground round the squad nearly
+black. 8f48d92 has the first build where EW's light maps draw on missions, calibrated on the convenience store's interior
+by day (`PlotLightmapBrightness` 0.04, `EWSunScale` 1.0, measured against EW's save on that map). Night maps were not
+measured. Next: EW's own view of the Trainyard at night (a save of the person's on it, or the harness), then the night
+maps' light maps and moon against it.

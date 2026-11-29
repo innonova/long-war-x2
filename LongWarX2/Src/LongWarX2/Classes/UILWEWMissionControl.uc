@@ -379,6 +379,7 @@ simulated function OnMouseEvent(int cmd, array<string> args)
 
 simulated function bool OnUnrealCommand(int cmd, int arg)
 {
+	cmd = ClickNow(cmd, arg);
 	if (!CheckInputIsReleaseOrDirectionRepeat(cmd, arg))
 		return true;
 	switch (cmd)

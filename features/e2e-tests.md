@@ -192,3 +192,14 @@ the displays), `click3d`, `closescreen <class>`, `uvadjust <display>`; `start-ga
   A false alarm on the way (the mouse "not choosing a mod"): the test had clicked at a place read off a desktop
   screenshot of the windowed game, not in the game's UI coordinates; withdrawn in `lw-genemods.md`. **Lesson for the
   journeys:** places for `at` come from OCR (UI coordinates) or a fullscreen screenshot, never a windowed one.
+
+## Report (2026-11-29, the clicks that needed a second or third try)
+
+aek, 2026-11-29: "opening the facility view i had to click 3 times both times". The click lines this build writes
+(`LongWarX2: click …`) show it in the person's Launch.log: XCOM 2 hands an EW screen the button's release at once
+(`390` with the release flag) and a delayed release about 0.1 s later (`400`, `FXS_L_MOUSE_UP_DELAYED`); `391` never comes
+this way. Every EW screen acted on the delayed one and read the mouse then; the person's hand had moved on (released at
+1002,155, the delayed one at 1071,201), another row or none was under it, and nothing happened. The click that worked
+was the one where the mouse stayed put. wingpu's scripted clicks never move, so the tests never saw it. **Fixed (to be
+built):** `UILWEWScreen.ClickNow`, called first by each EW screen's handler: the release is the click, its delayed copy
+dropped on whatever EW screen it reaches (the click may have opened another).

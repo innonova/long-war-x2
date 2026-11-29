@@ -33,6 +33,8 @@ var LWX2UIDisplay ShownOn;
 var Object MovieObject;
 /** The help bar buttons attached (HelpButton), as <container>.<L|R>.<button>, for their layout. */
 var array<string> HelpButtons;
+/** When an EW screen last took a click at the button's release (ClickNow), for dropping its delayed copy. */
+var float ClickTaken;
 
 /** The presentation layer up now (the strategy layer's, or the shell's for EW's game creation screens): the test aids'. */
 static function XComPresentationLayerBase AnyPres()
@@ -630,6 +632,27 @@ static function LogClick(UIScreen S, int cmd, int arg)
 	bCursor = S.Movie.Pres.GetMouseCoords(Cursor);
 	`log("LongWarX2: click" @ cmd @ "arg" @ arg @ "on" @ S.Class.Name @ "cursor" @ (bCursor ? (int(Cursor.X) $ "," $ int(Cursor.Y)) : "default")
 		@ "flash" @ int(S.Movie.GetVariableNumber("_level0._xmouse")) $ "," $ int(S.Movie.GetVariableNumber("_level0._ymouse")), , 'LongWarX2');
+}
+
+/**
+ * A left click taken when the button comes up, not 0.1 s later (aek 2026-11-29: the facility view opened only on the third
+ * click, twice; the first click on START GAME and on the room menus, 2026-11-28). XCOM 2 hands a screen the button's
+ * release at once (FXS_L_MOUSE_DOWN with the release flag) and a delayed release after (FXS_L_MOUSE_UP_DELAYED, to tell
+ * a double click); FXS_L_MOUSE_UP never comes this way. The screens acted on the delayed one and read the mouse then: a
+ * player's hand had moved on by tens of pixels (the person's log: released at 1002,155, delayed at 1071,201), another row
+ * or none was under it, nothing happened. Each EW screen's handler calls this first: the release becomes the click, the
+ * delayed copy is dropped (on whatever screen it reaches: the click may have opened another).
+ */
+function int ClickNow(int cmd, int arg)
+{
+	if (cmd == class'UIUtilities_Input'.const.FXS_L_MOUSE_DOWN && (arg & class'UIUtilities_Input'.const.FXS_ACTION_RELEASE) != 0)
+	{
+		class'UILWEWScreen'.default.ClickTaken = WorldInfo.TimeSeconds;
+		return class'UIUtilities_Input'.const.FXS_L_MOUSE_UP_DELAYED;
+	}
+	if (cmd == class'UIUtilities_Input'.const.FXS_L_MOUSE_UP_DELAYED && WorldInfo.TimeSeconds - class'UILWEWScreen'.default.ClickTaken < 0.6)
+		return 0;
+	return cmd;
 }
 
 simulated function bool OnUnrealCommand(int cmd, int arg)

@@ -794,6 +794,7 @@ simulated function bool OnUnrealCommand(int cmd, int arg)
 {
 	local int i;
 
+	cmd = ClickNow(cmd, arg);
 	if (bWall)
 		return false;
 	if ((bCovert || bSatellite) && (arg & class'UIUtilities_Input'.const.FXS_ACTION_RELEASE) != 0

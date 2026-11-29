@@ -379,6 +379,7 @@ simulated function bool OnUnrealCommand(int cmd, int arg)
 {
 	local int i;
 
+	cmd = ClickNow(cmd, arg);
 	// A click on the list: the option under the mouse selected (a double click starts it).
 	if ((cmd == class'UIUtilities_Input'.const.FXS_L_MOUSE_UP_DELAYED || cmd == class'UIUtilities_Input'.const.FXS_L_MOUSE_DOUBLE_UP)
 		&& (arg & class'UIUtilities_Input'.const.FXS_ACTION_RELEASE) != 0)
