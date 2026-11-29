@@ -489,7 +489,7 @@ static function X2AbilityTemplate SeekerCloak()
 {
 	local X2AbilityTemplate Template;
 	local X2AbilityCost_ActionPoints Cost;
-	local X2Effect_Vanish Cloak;
+	local X2Effect_LWSeekerCloak Cloak;
 	local X2Condition_UnitEffects NotCloaked;
 
 	`CREATE_X2ABILITY_TEMPLATE(Template, 'LW_SeekerCloak');
@@ -509,7 +509,8 @@ static function X2AbilityTemplate SeekerCloak()
 	Cost = new class'X2AbilityCost_ActionPoints';
 	Cost.iNumPoints = 1;
 	Template.AbilityCosts.AddItem(Cost);
-	Cloak = new class'X2Effect_Vanish';
+	// (Ours: XCOM 2's Vanish crashed showing its end when the five turns ran out, X2Effect_LWSeekerCloak.)
+	Cloak = new class'X2Effect_LWSeekerCloak';
 	Cloak.EffectName = 'LW_SeekerCloak';
 	Cloak.BuildPersistentEffect(5, false, true, false, eGameRule_PlayerTurnBegin);
 	Cloak.bRemoveWhenSourceDamaged = true;

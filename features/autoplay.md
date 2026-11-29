@@ -91,3 +91,12 @@ interceptions on EW's screen, council requests, the first council report, no cra
   a starting point"): `PlaceEvacZone` taken from XCOM 2's soldier template and no longer added to the MEC and SHIV ones
   (`X2DownloadableContentInfo_LongWarX2.NoEvacFlare`); `Evac` stays for the zone at EW's Skyranger. To be checked in the
   game after the running campaign run.
+- **2026-11-29, a crash found by the third run** (`logs/campaign/20261129-0505/crash-1.log`): a Seeker's cloak running out
+  after its five turns crashed the game. XCOM 2's Vanish builds its end with the removing context read as an ability's
+  (the Chosen Assassin's ends by her attacking); ended by a tick there is none, and the reveal was added to the
+  visualization without a context ("ScoreVisualizationTreeNodesForPlacement called with a NULL PlaceNode->StateChangeContext").
+  **Fixed (to be built and checked after the run):** `X2Effect_LWSeekerCloak`, XCOM 2's Vanish with its end built on the
+  removing context itself, for Long War's Seeker.
+- **The landed UFO stalemates:** on `LWX2_LSupplyShip_RockyGorge` XCOM 2's reach report gives every unit, soldiers and
+  aliens alike, 1 tile ("Soldier:1/0"): nobody can move. On the test machine that map is converter 96's with a later plot
+  (the all-maps reconversion was stopped part-way, 2026-11-28); to be converted again and looked at after the run.
