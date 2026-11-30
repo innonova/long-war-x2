@@ -376,3 +376,9 @@ density than EW's looks (density 0.015 adds little, 0.2 veils the scene; the fal
 (`EWFogScale`) needs EW and the port at the same spot to set; open. The terror bar (URB_Bar_Terror, its own EW map)
 measures as bright as EW's (66,79,79 against 61,62,56) but cool where EW's is warm, which is that fog.
 
+**Same-spot comparison, tried and not reached (2026-11-30):** EW's council mission pointed at the Trainyard lands at a start
+the converted map does not have (its one drop zone is the abduction's, a grassy lot; EW's is a paved road by a brick building
+with stairs), xcomsave does not read tactical saves (to take the soldier's place from one), and four of the map's brick
+buildings looked at in the port were not it. The fog's strength stays open until a map where both games stand at the same
+place (an EW save of the person's on a map with a fog EW shows clearly).
+
