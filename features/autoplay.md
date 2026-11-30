@@ -169,3 +169,11 @@ the base with no crash, so the squad-wipe crash fix holds. From the third month 
 replaces losses: six rookies (else fewer, as money and room allow) after each council report and whenever no squad can go,
 through a new control-port aid, `hire <n>` (Long War's Hire Soldiers rule: §25 each, the barracks' room, nine days).
 
+## Report (2026-11-30, the seventh campaign run: with hiring)
+
+`logs/campaign/20261130-0520/`: three game months in 295 minutes, 25 missions played to their end, 17 interceptions, three
+council reports; again no crash, hang, stalemate or soft lock. The hiring worked but over-ordered: every mission that found
+no squad ordered six more while the first six were nine days out (24 in minutes), and the money ran out. Now the runner
+hires only when none are on order (`hire <n> ifnone`; checked). The run's own report was written afterwards from its logs:
+I had changed the runner's script while it ran, and bash, which reads a script as it goes, failed at its last step.
+

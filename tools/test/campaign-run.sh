@@ -86,12 +86,13 @@ settle() {
   softlock "settling on $scr"
 }
 
-# Rookies ordered as a player replaces losses (Hire Soldiers' rule: Long War's cost, room, nine days): six, else as many as
+# Rookies ordered as a player replaces losses, when none are on order already (Hire Soldiers' rule: Long War's cost, room, nine days): six, else as many as
 # money and room allow. (The sixth run's squads ran out in its third month and every mission after showed "no soldiers".)
 hire() {
   local n r
   for n in 6 4 2 1; do
-    r=$(lw "hire $n" | tail -1)
+    r=$(lw "hire $n ifnone" | tail -1)
+    [[ "$r" == *"on order already"* ]] && { log "hired none: $r"; return 0; }
     [[ "$r" == ok* ]] && { log "hired: $r"; return 0; }
   done
   log "hired none: $r"

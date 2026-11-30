@@ -481,7 +481,9 @@ function Handle(string Line, out array<string> Out)
 	case "hire":
 		// hire <n>: n rookies ordered as Hire Soldiers does (Long War's cost, room and nine days; a test aid for the campaign
 		// runner, whose squads ran out in the sixth run).
-		Out.AddItem(HireAid(Args.Length > 1 ? int(Args[1]) : 1));
+		// ('hire <n> ifnone': only when no rookies are on order already; the seventh run ordered 24 in minutes, each mission
+		// without a squad ordering six more while the first six were nine days out.)
+		Out.AddItem(HireAid(Args.Length > 1 ? int(Args[1]) : 1, Args.Length > 2 && Args[2] ~= "ifnone"));
 		return;
 	case "spawns":
 		// spawns: the map's soldier spawns (XComGroupSpawn) and the one XCOM 2 chose (a test aid).
@@ -2207,7 +2209,7 @@ function EnvLights(out array<string> Out, string Mode)
 
 /** The probe aid: the line of sight through a point of the screen, and the static meshes' bounds it passes through. */
 /** The control port's hire: n rookies ordered if they can be (LWHiring), else why not. */
-function string HireAid(int n)
+function string HireAid(int n, optional bool bIfNone)
 {
 	local XComGameState_LWStrategy S;
 	local string Why;
@@ -2215,6 +2217,8 @@ function string HireAid(int n)
 	S = class'XComGameState_LWStrategy'.static.Get();
 	if (S == none)
 		return "ERR no Long War campaign";
+	if (bIfNone && class'LWHiring'.static.OnOrder(S) > 0)
+		return "ERR" @ class'LWHiring'.static.OnOrder(S) @ "rookies on order already";
 	if (!class'LWHiring'.static.CanOrder(S, n, Why))
 		return "ERR cannot hire" @ n $ ":" @ Why @ "(" $ class'LWHiring'.static.Counted(S) @ "of" @ class'LWHiring'.static.Capacity() @ "counted, §" $ class'LWHiring'.static.Cost(S) @ "each)";
 	if (!class'LWHiring'.static.Order(n))
