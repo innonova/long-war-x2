@@ -5,8 +5,12 @@
 # this one can leave the selected soldier with one.)
 until state|selected_ap=2|key:Tab|6
 lw inview
-# (Where no tile of the map sees the nearest alien: a Sectoid dropped 5 tiles from the squad instead, in sight.)
-until enemies|visible to teams eTeam_XCom|spawn LWX2Char_4 5 4|2
+# (The move and the pod's reveal shown first: asked at once, the alien was not yet seen, though the shot then went fine.)
+waitfor busy=0 60
+wait 3
+# (Where no tile of the map sees the nearest alien: a Sectoid dropped 5 tiles from the squad instead, in sight. Seen: its pawn
+# shown; "visible to teams" names eTeam_All once both sides see it, not eTeam_XCom.)
+until enemies|pawn hidden False|spawn LWX2Char_4 5 4|3
 waitfor busy=0 60
 wait 3
 lwsee state|selected_ap=2
