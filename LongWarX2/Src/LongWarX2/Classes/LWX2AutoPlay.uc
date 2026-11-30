@@ -210,6 +210,9 @@ function bool Act(XComGameState_Unit Unit)
 		return true;
 	if (Seen.Length == 0 && Interact(Unit, Cache))
 		return true;
+	// (Run & Gun before the move while hunting with nothing in sight: the dash and still a shot; never used in nine runs.)
+	if (Seen.Length == 0 && Unit.IsSoldier() && Unit.ActionPoints.Length >= 2 && AnyAlienAlive() && Named(Unit, Cache, "RunAndGun", true))
+		return true;
 	if (Unit.ActionPoints.Length > 0 && MoveOn(Unit, Seen.Length > 0))
 		return true;
 	if (Seen.Length > 0 && Shoot(Unit, Cache, 1))
