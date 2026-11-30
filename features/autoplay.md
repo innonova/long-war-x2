@@ -184,3 +184,11 @@ round through the door leading away first, was out of its reach for good. Now, w
 (`WayToward`: the shortest path to a tile beside the goal, cut to one move). The bot then won the Truckstop assault in nine
 turns, all ten aliens dead.
 
+## Report (2026-11-30, the eighth campaign run)
+
+`logs/campaign/20261130-1233/` (with the bot's way round walls and hiring only when none are on order): three game months
+in 201 minutes, 19 missions, 7 interceptions, no crash, hang or stalemate. Its one soft lock was the runner's: back from a
+mission the base had an EW alert over it, which the runner's return did not count as home (it now does; settle takes the
+alert). The squads still run out by the third month: the bot loses rookie squads to Long War's aliens faster than nine-day
+hires replace them; a runner matter, not the game's.
+

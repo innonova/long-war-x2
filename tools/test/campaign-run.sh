@@ -172,10 +172,12 @@ mission() {
       UILWDropShipBriefingEnd) sleep 10; key Space; sleep 5 ;;
       UILWEWDebrief) shot "mission-$missions-debrief"; click CONTINUE >/dev/null; sleep 4 ;;
       UILWEWHub|UILWGeoscape|UILWEWMissionControl) break ;;
+      # (Back at the base with an alert or dialog over it (research done, a council request): home; settle takes it.)
+      UILWEWAlert|UIDialogueBox|UILWEWCouncilRequest|UILWEWWorldReport|UILWEWEndOfMonth) [[ "$st" == *phase=strategy* ]] && break; sleep 5 ;;
       *) sleep 5 ;;
     esac
   done
-  if [[ "$(field screen "$(state)")" =~ ^(UILWEWHub|UILWGeoscape|UILWEWMissionControl)$ ]]; then
+  if [[ "$(field screen "$(state)")" =~ ^(UILWEWHub|UILWGeoscape|UILWEWMissionControl|UILWEWAlert|UIDialogueBox|UILWEWCouncilRequest|UILWEWWorldReport|UILWEWEndOfMonth)$ ]]; then
     log "mission $missions: back at the base"
   else
     softlock "mission $missions: the return did not reach the base"
