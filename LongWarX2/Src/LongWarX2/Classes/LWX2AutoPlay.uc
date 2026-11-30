@@ -411,6 +411,10 @@ function bool Shoot(XComGameState_Unit Unit, GameRulesCache_Unit Cache, int Min)
 				continue;
 			// (A plain shot, the pistol's too, scores none extra; the weaker pistol a little less than the main weapon.)
 			Score = Hit + (Target.GetCurrentStat(eStat_HP) <= 4 ? 25 : 0) + (IsPlainShot(T.DataName) ? 0 : 10) - (InStr(string(T.DataName), "Pistol") != INDEX_NONE ? 15 : 0);
+			// (One that does not roll to hit kills nothing: below any shot the bot would take, so a 41% shot at a wounded
+			// Sectoid is taken over Suppression; the ninth run's lone soldier suppressed one for sixty turns.)
+			if (T.AbilityToHitCalc == none || X2AbilityToHitCalc_StandardAim(T.AbilityToHitCalc) == none)
+				Score = MinHit - 5;
 			if (Score > BestScore)
 			{
 				BestScore = Score;
@@ -488,7 +492,9 @@ function bool MoveOn(XComGameState_Unit Unit, bool bEnemiesSeen)
 			Middle += World.GetPositionFromTileCoordinates(Other.TileLocation);
 			Squad++;
 		}
-		else if (Other.GetTeam() == eTeam_Alien)
+		// (Not a cloaked Seeker: unseen, it is no goal a soldier can walk to; it shows itself to strike, and the squad holds:
+		// the ninth run's landed UFO, the squad chasing one round the map for sixty turns.)
+		else if (Other.GetTeam() == eTeam_Alien && !Other.IsUnitAffectedByEffectName('LW_SeekerCloak'))
 		{
 			// (Nearest first.)
 			j = 0;

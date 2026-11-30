@@ -192,3 +192,15 @@ mission the base had an EW alert over it, which the runner's return did not coun
 alert). The squads still run out by the third month: the bot loses rookie squads to Long War's aliens faster than nine-day
 hires replace them; a runner matter, not the game's.
 
+## Report (2026-11-30, the ninth campaign run: what the bot leaves untried)
+
+`logs/campaign/20261130-1629/`: three game months, 15 missions, 11 interceptions, no crash, hang or soft lock; two
+stalemates, both the bot's, both fixed:
+- a lone soldier suppressed a wounded Sectoid every turn for sixty turns, Suppression (which does not roll to hit) scoring
+  above a 41% shot; an ability that does not roll now scores below any shot the bot takes;
+- on a landed UFO the squad chased a cloaked Seeker (species 23) round the map: a cloaked alien is no goal now; with only
+  such left the squad holds on overwatch, as a player waits for it to strike.
+New in the report: the ability-bar abilities XCOM 2 offered and the bot never used, a mission each. Most missed: pistol and
+sniper overwatch, Hunker Down, Carry Unit, Run & Gun, the Battle Scanner; the squads rarely live long enough for more of
+Long War's actives to show. Rules for those are next.
+
