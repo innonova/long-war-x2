@@ -492,6 +492,43 @@ function bool MoveOn(XComGameState_Unit Unit, bool bEnemiesSeen)
 	return MoveToward(Unit, Goal, GoalName, Middle, bEnemiesSeen, Aliens.Length > 0);
 }
 
+/** The shortest way to a tile beside Goal, cut to what one move covers. Empty when there is none. */
+function WayToward(XComGameState_Unit Unit, TTile Goal, out array<TTile> Way)
+{
+	local XComWorldData World;
+	local array<TTile> Path, Best;
+	local TTile T;
+	local vector P;
+	local int dx, dy, Reach;
+
+	World = `XWORLD;
+	for (dx = -1; dx <= 1; dx++)
+		for (dy = -1; dy <= 1; dy++)
+		{
+			if (dx == 0 && dy == 0)
+				continue;
+			T = Goal;
+			T.X += dx;
+			T.Y += dy;
+			P = World.GetPositionFromTileCoordinates(T);
+			if (!World.GetFloorTileForPosition(P, T, true))
+				continue;
+			Path.Length = 0;
+			if (!class'X2PathSolver'.static.BuildPath(Unit, Unit.TileLocation, T, Path, true) || Path.Length < 2)
+				continue;
+			if (Best.Length == 0 || Path.Length < Best.Length)
+				Best = Path;
+		}
+	if (Best.Length < 2)
+		return;
+	// (Long War's mobility as the port sets it, in tiles (the bot's moves reach 12 to 13 with 14), less a little for the
+	// path's corners; a dash if it is more, which the move takes as its second point.)
+	Reach = Max(2, int(Unit.GetCurrentStat(eStat_Mobility)) - 2);
+	if (Best.Length > Reach + 1)
+		Best.Length = Reach + 1;
+	Way = Best;
+}
+
 /** One move toward a goal: the best tile within reach (nearer the goal; near the squad and in cover while fighting). */
 function bool MoveToward(XComGameState_Unit Unit, TTile Goal, string GoalName, vector Middle, bool bEnemiesSeen, bool bHunting)
 {
@@ -538,9 +575,14 @@ function bool MoveToward(XComGameState_Unit Unit, TTile Goal, string GoalName, v
 			BestScore = Score;
 			BestPath = Path;
 		}
+	// (None nearer as the crow flies: the way itself, round a wall or through a door, its first stretch within one move.
+	// An alien a tile off behind a building's wall, its door two tiles round, held the squad beside it for sixty turns: the
+	// fifth campaign run's council assault on the Truckstop, whose door XCOM 2 paths through.)
+	if (BestPath.Length < 2 && !bEnemiesSeen)
+		WayToward(Unit, Goal, BestPath);
 	if (BestPath.Length < 2)
 	{
-		WhyIdle = "no tile nearer" @ GoalName @ "at" @ Goal.X @ Goal.Y @ Goal.Z @ "within one move (" $ int(Here) @ "tiles away)";
+		WhyIdle = "no tile nearer" @ GoalName @ "at" @ Goal.X @ Goal.Y @ Goal.Z @ "within one move (" $ int(Here) @ "tiles away), nor a way";
 		return false;
 	}
 	if (!XComTacticalController(GetALocalPlayerController()).GameStateMoveUnitSingle(XGUnit(Unit.GetVisualizer()), BestPath))

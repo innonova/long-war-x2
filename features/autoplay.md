@@ -177,3 +177,10 @@ no squad ordered six more while the first six were nine days out (24 in minutes)
 hires only when none are on order (`hire <n> ifnone`; checked). The run's own report was written afterwards from its logs:
 I had changed the runner's script while it ran, and bash, which reads a script as it goes, failed at its last step.
 
+**The Truckstop stalemate, settled (2026-11-30):** not the map. A soldier put outside the room's door
+(`XComInteractiveLevelActor` at tile 10 29) walked through it to 11 30 in three tiles: XCOM 2 paths through that door. It
+was the bot: it stepped only to tiles nearer as the crow flies, so an alien a tile off behind the building's wall, the way
+round through the door leading away first, was out of its reach for good. Now, with no nearer tile, it takes the way itself
+(`WayToward`: the shortest path to a tile beside the goal, cut to one move). The bot then won the Truckstop assault in nine
+turns, all ten aliens dead.
+
