@@ -140,3 +140,23 @@ converted afresh, and on the click fix.
   test aid.
 - **Landed UFOs:** three stalemates on landed UFO maps with the soldiers moving 2 or 3 times in 60 turns, on fresh
   conversions: next.
+
+## Report (2026-11-30, the fifth campaign run: a rescue that never ended)
+
+The fifth run (`logs/campaign/20261129-2143/`, the first with the squad-wipe fix, the click fix, the sky light and converter
+101 maps) played 16 missions in four hours and was stopped by hand on the sixteenth. What it found:
+- **A soft lock a player would hit, fixed:** a council rescue where the VIP and then the whole squad evacuated never ended;
+  the turns cycled 1,100 rounds with no one of XCOM's on the field. Two causes: the end of a mission with no one left waited
+  for the visualizer to be idle, and with no XCOM unit the game is busy at every change of player, so that moment never came
+  (now: idle, or eight seconds on); and the mission's own objectives, whose evacuation may be their win, came after that
+  check. Now they come first: the VIP out and the squad after them is won, as in EW (checked by test aid on a council rescue:
+  the VIP and the six soldiers taken off the field, the mission won, XCOM 2's summary up); else lost.
+- **Two "crashes" with no crash dump**: the game had stopped answering mid-mission while loading a unit's animations and
+  effects. The runner had restarted it at the first unanswered question; it now asks for a minute and tells a HANG (the game
+  running, silent) from a CRASH (gone).
+- **Two stalemates.** On the Truckstop council map (`LWX2V_URB_Truckstop_Stream`) a Sectoid stood a tile from a soldier,
+  unseen, and neither could reach the other; the aliens there never moved: an enclosed room XCOM 2 knows no way into (a
+  door EW has that the plot lacks, only 2 added), open. The bot now goes for the next of the three nearest aliens when it
+  can get no nearer to one. The other was a landed UFO.
+- The runner also counts rounds past 150 as a stalemate (the bot counts no turn without action points).
+

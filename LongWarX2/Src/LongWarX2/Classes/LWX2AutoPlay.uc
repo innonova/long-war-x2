@@ -431,18 +431,15 @@ function bool Named(XComGameState_Unit Unit, GameRulesCache_Unit Cache, string P
  */
 function bool MoveOn(XComGameState_Unit Unit, bool bEnemiesSeen)
 {
-	local XComGameState_Unit Other, Nearest;
+	local XComGameState_Unit Other;
+	local array<XComGameState_Unit> Aliens;
 	local XComWorldData World;
-	local XComCoverPoint Cover;
-	local array<TTile> Path, BestPath;
-	local TTile T, Goal;
-	local vector Middle, P;
-	local float Score, BestScore, Dist, ToGoal, Here;
-	local int dx, dy, Squad, Best;
-	local string GoalName;
+	local TTile Goal;
+	local vector Middle;
+	local int Squad, k, j;
+	local string GoalName, Whys;
 
 	World = `XWORLD;
-	Best = MaxInt;
 	foreach `XCOMHISTORY.IterateByClassType(class'XComGameState_Unit', Other)
 	{
 		if (!Other.IsAlive() || Other.bRemovedFromPlay)
@@ -452,10 +449,13 @@ function bool MoveOn(XComGameState_Unit Unit, bool bEnemiesSeen)
 			Middle += World.GetPositionFromTileCoordinates(Other.TileLocation);
 			Squad++;
 		}
-		else if (Other.GetTeam() == eTeam_Alien && Unit.TileDistanceBetween(Other) < Best)
+		else if (Other.GetTeam() == eTeam_Alien)
 		{
-			Best = Unit.TileDistanceBetween(Other);
-			Nearest = Other;
+			// (Nearest first.)
+			j = 0;
+			while (j < Aliens.Length && Unit.TileDistanceBetween(Aliens[j]) <= Unit.TileDistanceBetween(Other))
+				j++;
+			Aliens.InsertItem(j, Other);
 		}
 	}
 	if (Squad == 0)
@@ -464,19 +464,46 @@ function bool MoveOn(XComGameState_Unit Unit, bool bEnemiesSeen)
 		return false;
 	}
 	Middle /= Squad;
-	if (Nearest != none && Unit.IsSoldier())
-		Goal = Nearest.TileLocation;
-	else if (!GoalTile(Unit, Goal, GoalName))
+	if (Aliens.Length > 0 && Unit.IsSoldier())
+	{
+		// (The nearest alien it can get nearer to, of the three nearest: one it cannot reach (stuck in a wall, out of sight
+		// a tile away) had the squad overwatch beside it for sixty turns, the fifth run's council assault.)
+		for (k = 0; k < Min(3, Aliens.Length); k++)
+		{
+			GoalName = string(Aliens[k].GetMyTemplateName()) @ "#" $ Aliens[k].ObjectID;
+			if (MoveToward(Unit, Aliens[k].TileLocation, GoalName, Middle, bEnemiesSeen, true))
+				return true;
+			Whys $= (Whys != "" ? "; " : "") $ WhyIdle;
+		}
+		WhyIdle = Whys;
+		return false;
+	}
+	if (!GoalTile(Unit, Goal, GoalName))
 	{
 		WhyIdle = "no goal (no alien, VIP or evac zone)";
 		return false;
 	}
 	// (At the mission's goal already, within a tile of it: stay; its ability, Evac, comes from the rules above.)
-	if ((Nearest == none || !Unit.IsSoldier()) && Abs(Unit.TileLocation.X - Goal.X) <= 1 && Abs(Unit.TileLocation.Y - Goal.Y) <= 1)
+	if (Abs(Unit.TileLocation.X - Goal.X) <= 1 && Abs(Unit.TileLocation.Y - Goal.Y) <= 1)
 	{
 		WhyIdle = "at" @ GoalName;
 		return false;
 	}
+	return MoveToward(Unit, Goal, GoalName, Middle, bEnemiesSeen, Aliens.Length > 0);
+}
+
+/** One move toward a goal: the best tile within reach (nearer the goal; near the squad and in cover while fighting). */
+function bool MoveToward(XComGameState_Unit Unit, TTile Goal, string GoalName, vector Middle, bool bEnemiesSeen, bool bHunting)
+{
+	local XComWorldData World;
+	local XComCoverPoint Cover;
+	local array<TTile> Path, BestPath;
+	local TTile T;
+	local vector P;
+	local float Score, BestScore, Dist, ToGoal, Here;
+	local int dx, dy;
+
+	World = `XWORLD;
 	Here = VSize(World.GetPositionFromTileCoordinates(Unit.TileLocation) - World.GetPositionFromTileCoordinates(Goal)) / 96.0;
 	BestScore = -1000000;
 	for (dx = -12; dx <= 12; dx += 2)
@@ -494,14 +521,14 @@ function bool MoveOn(XComGameState_Unit Unit, bool bEnemiesSeen)
 			// "no tile nearer" in the log instead of the squad pacing back and forth, the landed UFO's stalemate.)
 			if (!bEnemiesSeen && ToGoal >= Here - 0.5)
 				continue;
-			Score = (bEnemiesSeen && Nearest != none) ? -Abs(ToGoal - 8) * 4 : -ToGoal * 4;
+			Score = (bEnemiesSeen && bHunting) ? -Abs(ToGoal - 8) * 4 : -ToGoal * 4;
 			Dist = VSize(P - Middle) / 96.0;
 			// (Near the squad while fighting; free to go once the goal is the mission's own.)
-			if (Dist > 6 && Nearest != none)
+			if (Dist > 6 && bHunting)
 				Score -= (Dist - 6) * 3;
 			// (Cover only while there is an alien to hide from: else it outweighs the goal, the VIP shuffling between two
 			// covered tiles short of the evac zone.)
-			if (Nearest != none && World.GetCoverPointAtFloor(P, Cover))
+			if (bHunting && World.GetCoverPointAtFloor(P, Cover))
 				Score += (Cover.Flags & 0x0F) != 0 ? ((Cover.Flags & 0xF0) == 0 ? 30 : 15) : 0;
 			if (Score <= BestScore)
 				continue;
@@ -523,8 +550,6 @@ function bool MoveOn(XComGameState_Unit Unit, bool bEnemiesSeen)
 		return false;
 	}
 	T = BestPath[BestPath.Length - 1];
-	if (Nearest != none && Unit.IsSoldier())
-		GoalName = string(Nearest.GetMyTemplateName());
 	Note(Unit, "move" @ (BestPath.Length - 1) @ "tiles to" @ T.X @ T.Y @ T.Z @ (bEnemiesSeen ? "(aliens in sight)" : "toward" @ GoalName), 'Move');
 	return true;
 }

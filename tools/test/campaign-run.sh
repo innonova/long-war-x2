@@ -46,11 +46,21 @@ softlock() {
   tools/test/on.sh 'tools\test\esc.ps1' 'tools\test\click.ps1 960 540 -Right' >/dev/null 2>&1
 }
 
-# The game answering, else restarted in a new campaign.
+# The game answering, else restarted in a new campaign. (Asked again for a minute first: loading a unit's animations
+# in a mission can hold the game a while, and one unanswered question had a live game restarted as a crash, the fifth
+# run's first; a game still running and silent is a HANG, one gone a CRASH.)
 alive() {
-  if [[ "$(state)" == *phase=* ]]; then return 0; fi
+  local k
+  for k in 1 2 3 4 5 6; do
+    [[ "$(state)" == *phase=* ]] && return 0
+    sleep 10
+  done
   crashes=$((crashes+1))
-  log "CRASH: the game is not answering"
+  if tools/test/on.sh 'if (Get-Process XCom2 -ErrorAction SilentlyContinue) { "running" } else { "gone" }' 2>/dev/null | grep -q running; then
+    log "HANG: the game is running but has not answered for a minute"
+  else
+    log "CRASH: the game is gone"
+  fi
   tools/test/on.sh 'Copy-Item "$env:USERPROFILE\Documents\My Games\XCOM2 War of the Chosen\XComGame\Logs\Launch.log" C:\Users\aekms\lwx2-crash.log -Force' >/dev/null 2>&1
   scp -q wingpu:lwx2-crash.log "$out/crash-$crashes.log" 2>/dev/null
   tools/test/on.sh 'tools\test\stop-game.ps1' 'tools\test\start-game.ps1' >/dev/null 2>&1
@@ -123,7 +133,9 @@ mission() {
     [[ "$(lw 'autoplay stats')" == "autoplay off"* ]] && lw "autoplay on" >/dev/null
     # (Sixty of the bot's turns without an end: a stalemate (an objective it does not see, aliens out of reach) reported,
     # photographed, and the mission ended by the test aid so the campaign goes on.)
-    if [[ "$(lw 'autoplay stats')" =~ turns\ ([0-9]+) ]] && (( BASH_REMATCH[1] > 60 )); then
+    # (Or the rounds running on past 150 with the bot not counting them: no one of XCOM's left to act, the fifth run's
+    # council rescue cycling 1,100 rounds after the squad evacuated.)
+    if { [[ "$(lw 'autoplay stats')" =~ turns\ ([0-9]+) ]] && (( BASH_REMATCH[1] > 60 )); } || (( $(field round "$st" | grep -E "^[0-9]+$" || echo 0) > 150 )); then
       stalemates=$((stalemates+1))
       log "STALEMATE mission $missions ($label): 60 turns; $(lw 'autoplay stats' | cut -c1-200)"
       shot "stalemate-$stalemates"
@@ -183,9 +195,9 @@ scp -q wingpu:lwx2-campaign.log "$out/Launch.log" 2>/dev/null
 {
   echo "# Campaign run $(basename "$out")"
   echo
-  echo "$reports council reports of $months, $missions missions, $intercepts interceptions, $stalemates stalemates, $stuck soft locks, $crashes crashes, in $(( (SECONDS - start) / 60 )) minutes."
+  echo "$reports council reports of $months, $missions missions, $intercepts interceptions, $stalemates stalemates, $stuck soft locks, $crashes crashes or hangs, in $(( (SECONDS - start) / 60 )) minutes."
   echo
-  echo "## Stalemates, soft locks, problems and crashes"; grep -E "STALEMATE|SOFT LOCK|PROBLEM|CRASH" "$out/run.log" || echo "none"
+  echo "## Stalemates, soft locks, problems, hangs and crashes"; grep -E "STALEMATE|SOFT LOCK|PROBLEM|HANG|CRASH" "$out/run.log" || echo "none"
   echo; echo "## The bot's refused actions"; grep -h "autoplay: .*FAILED" "$out"/Launch.log 2>/dev/null | sed 's/^\[[0-9.]*\] LongWarX2: LongWarX2: //' | sort | uniq -c | sort -rn | head -30 || true
   echo; echo "## XCOM 2's alerts closed, War of the Chosen traits cured"; grep -hE "XCOM 2's alert closed|traits taken off|popup queued" "$out"/Launch.log 2>/dev/null | sed -E 's/^\[[0-9.]+\] LongWarX2: LongWarX2: //' | sort | uniq -c | sort -rn | head -20 || true
   echo; echo "## Errors and script warnings (the known noise left out)"

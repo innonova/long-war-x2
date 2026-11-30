@@ -18,6 +18,8 @@ var config float PartRadius;
 /** Where the part's centre goes, from the soldiers' spawn (its floor). */
 var config vector PartOffset;
 var int BoxedTries;
+/** When no one of XCOM's was first seen standing (CheckSwept): the end waits for the game's rest a few seconds at most. */
+var float SquadDownAt;
 /** An empty objective line (its struct defaults), for LongWarObjectives. */
 var ObjectiveDisplayInfo ObjectiveTemplate;
 var bool bSwept;
@@ -295,10 +297,26 @@ function CheckSwept()
 	// ragdoll settled during the move to the strategy layer and submitted a tactical game state XCOM 2 never took into its
 	// history ("Game State Created but Never Added to History: eGameRule_SyncTileLocationToCorpse"), and the strategy map
 	// crashed a second after loading: both of the fourth campaign run's crashes, 2026-11-29. Checked again in two seconds.)
-	if (SquadDown() && !class'XComGameStateVisualizationMgr'.static.VisualizerIdleAndUpToDateWithHistory())
+	// (At rest, or eight seconds on, ragdolls long settled: with no one of XCOM's left the turns cycle with the visualizer
+	// busy at every change of player, and the end, waiting for an idle moment, never came: the fifth campaign run's council
+	// rescue cycled 1,100 rounds after the squad evacuated, 2026-11-30.)
+	if (!SquadDown())
+		SquadDownAt = 0;
+	else if (SquadDownAt == 0)
+		SquadDownAt = class'WorldInfo'.static.GetWorldInfo().TimeSeconds;
+	if (SquadDown() && !class'XComGameStateVisualizationMgr'.static.VisualizerIdleAndUpToDateWithHistory()
+		&& class'WorldInfo'.static.GetWorldInfo().TimeSeconds - SquadDownAt < 8)
 		return;
 	if (SquadDown())
 	{
+		// (Everyone evacuated: the mission's own objective first, whose evacuation may be its win (the VIP or the
+		// operative out and the squad after them, the hive's run, the Deluge's transport), as in EW; else lost.)
+		class'LWX2CouncilVIP'.static.Update();
+		class'LWX2CovertExtraction'.static.Update();
+		class'LWX2ChryssalidHive'.static.Update();
+		class'LWX2Deluge'.static.Update();
+		if (`TACTICALRULES.HasTacticalGameEnded())
+			return;
 		`log("LongWarX2: missions: no one of XCOM's left standing: the mission is lost", , 'LongWarX2');
 		`TACTICALRULES.EndBattle(XGBattle_SP(`BATTLE).GetAIPlayer());
 		return;
