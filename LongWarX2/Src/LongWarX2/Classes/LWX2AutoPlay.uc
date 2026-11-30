@@ -21,6 +21,8 @@ var array<int> ActedIDs, ActedCounts, DoneIDs;
 var int TurnSeen, Turns, Actions, Failures;
 var array<name> UsedNames;
 var array<int> UsedCounts;
+/** The abilities XCOM 2 offered the bot's units (usable then), for those it never used: what its rules leave untried. */
+var array<name> OfferedNames;
 var float IdleSince;
 var string LastLine;
 /** Why the last unit's Act found nothing (logged when a unit is done with action points left). */
@@ -47,7 +49,11 @@ function SetOn(bool On)
 	if (On)
 		SetTimer(0.25, true, nameof(Step));
 	else
+	{
 		ClearTimer(nameof(Step));
+		// (Once a mission, as the runner turns it off: what XCOM 2 offered its units that its rules never used.)
+		`log("LongWarX2: autoplay: offered, never used:" @ Unused(), , 'LongWarX2');
+	}
 	`log("LongWarX2: autoplay" @ (On ? "on" : "off"), , 'LongWarX2');
 }
 
@@ -59,6 +65,18 @@ function string Stats()
 	S = "turns" @ Turns @ "actions" @ Actions @ "failed" @ Failures @ "| last:" @ LastLine @ "| by ability:";
 	for (i = 0; i < UsedNames.Length; i++)
 		S @= UsedNames[i] $ "=" $ UsedCounts[i];
+	return S;
+}
+
+/** The abilities offered and never used, by name. */
+function string Unused()
+{
+	local string S;
+	local int i;
+
+	for (i = 0; i < OfferedNames.Length; i++)
+		if (UsedNames.Find(OfferedNames[i]) == INDEX_NONE)
+			S @= string(OfferedNames[i]);
 	return S;
 }
 
@@ -144,6 +162,26 @@ function Step()
 	}
 }
 
+/** The abilities usable now noted as offered (their template names). */
+function Offered(GameRulesCache_Unit Cache)
+{
+	local AvailableAction Action;
+	local XComGameState_Ability Ability;
+
+	foreach Cache.AvailableActions(Action)
+	{
+		if (Action.AvailableCode != 'AA_Success')
+			continue;
+		Ability = XComGameState_Ability(`XCOMHISTORY.GetGameStateForObjectID(Action.AbilityObjectRef.ObjectID));
+		// (Only what a player sees on the ability bar: not the passives and the game's own (Panicked, the stat carriers).)
+		if (Ability == none || Ability.GetMyTemplate() == none || Ability.GetMyTemplate().bIsPassive
+			|| Ability.GetMyTemplate().eAbilityIconBehaviorHUD == eAbilityIconBehavior_NeverShow)
+			continue;
+		if (OfferedNames.Find(Ability.GetMyTemplateName()) == INDEX_NONE)
+			OfferedNames.AddItem(Ability.GetMyTemplateName());
+	}
+}
+
 /** The unit's next action by the rules above; false if none applies. */
 function bool Act(XComGameState_Unit Unit)
 {
@@ -157,6 +195,7 @@ function bool Act(XComGameState_Unit Unit)
 		return false;
 	}
 	class'X2TacticalVisibilityHelpers'.static.GetAllVisibleEnemyUnitsForUnit(Unit.ObjectID, Seen);
+	Offered(Cache);
 	if (Heal(Unit, Cache))
 		return true;
 	if (Seen.Length > 0 && AreaAttack(Unit, Cache))

@@ -217,6 +217,7 @@ scp -q wingpu:lwx2-campaign.log "$out/Launch.log" 2>/dev/null
   echo; echo "## XCOM 2's alerts closed, War of the Chosen traits cured"; grep -hE "XCOM 2's alert closed|traits taken off|popup queued" "$out"/Launch.log 2>/dev/null | sed -E 's/^\[[0-9.]+\] LongWarX2: LongWarX2: //' | sort | uniq -c | sort -rn | head -20 || true
   echo; echo "## Errors and script warnings (the known noise left out)"
   grep -hE "Error:|ScriptWarning|Accessed None|Assertion" "$out"/Launch.log 2>/dev/null | grep -vE "NetIndex|Redscreen|Corrupt texture|LoadAnIniFile|Missing bulk" | sed -E 's/^\[[0-9.]+\] //' | sort | uniq -c | sort -rn | head -40 || true
+  echo; echo "## Abilities offered and never used by the bot (how many missions left each untried)"; grep -h "autoplay: offered, never used:" "$out"/Launch.log 2>/dev/null | sed 's/.*never used://' | tr ' ' '\n' | grep -v '^$' | sort | uniq -c | sort -rn | head -40 || true
   echo; echo "## Abilities the bot used"; grep -h "autoplay: " "$out"/Launch.log 2>/dev/null | grep -v FAILED | sed -nE 's/.*autoplay: [^:]*: ([A-Za-z_0-9]+) .*/\1/p' | sort | uniq -c | sort -rn | head -60 || true
 } > "$out/report.md"
 log "done: $out/report.md"
