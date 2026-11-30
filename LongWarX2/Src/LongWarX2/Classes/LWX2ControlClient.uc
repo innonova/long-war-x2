@@ -478,6 +478,11 @@ function Handle(string Line, out array<string> Out)
 		// evac: XCOM's evac zone, whether Evac is allowed, and an EXALT covert extraction's state (a test aid).
 		Evac(Out);
 		return;
+	case "hire":
+		// hire <n>: n rookies ordered as Hire Soldiers does (Long War's cost, room and nine days; a test aid for the campaign
+		// runner, whose squads ran out in the sixth run).
+		Out.AddItem(HireAid(Args.Length > 1 ? int(Args[1]) : 1));
+		return;
 	case "spawns":
 		// spawns: the map's soldier spawns (XComGroupSpawn) and the one XCOM 2 chose (a test aid).
 		Spawns(Out);
@@ -2201,6 +2206,22 @@ function EnvLights(out array<string> Out, string Mode)
 }
 
 /** The probe aid: the line of sight through a point of the screen, and the static meshes' bounds it passes through. */
+/** The control port's hire: n rookies ordered if they can be (LWHiring), else why not. */
+function string HireAid(int n)
+{
+	local XComGameState_LWStrategy S;
+	local string Why;
+
+	S = class'XComGameState_LWStrategy'.static.Get();
+	if (S == none)
+		return "ERR no Long War campaign";
+	if (!class'LWHiring'.static.CanOrder(S, n, Why))
+		return "ERR cannot hire" @ n $ ":" @ Why @ "(" $ class'LWHiring'.static.Counted(S) @ "of" @ class'LWHiring'.static.Capacity() @ "counted, §" $ class'LWHiring'.static.Cost(S) @ "each)";
+	if (!class'LWHiring'.static.Order(n))
+		return "ERR the order failed";
+	return "ok" @ n @ "rookies ordered (§" $ n * class'LWHiring'.static.Cost(S) $ ")";
+}
+
 function Probe(out array<string> Out, float SX, float SY, int Most)
 {
 	local Texture ProbeTex;

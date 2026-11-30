@@ -160,3 +160,12 @@ The fifth run (`logs/campaign/20261129-2143/`, the first with the squad-wipe fix
   can get no nearer to one. The other was a landed UFO.
 - The runner also counts rounds past 150 as a stalemate (the bot counts no turn without action points).
 
+## Report (2026-11-30, the sixth campaign run: three months clean)
+
+`logs/campaign/20261130-0155/`: all three game months in 199 minutes, 18 missions, 7 interceptions, three council reports;
+no crash, hang, stalemate or soft lock. Six of the 18 missions ended with the squad down, each back through the debrief to
+the base with no crash, so the squad-wipe crash fix holds. From the third month every mission met EW's base with the
+"NO SOLDIERS AVAILABLE" dialog: the losses had emptied the barracks and the runner never hired. Now it does as a player
+replaces losses: six rookies (else fewer, as money and room allow) after each council report and whenever no squad can go,
+through a new control-port aid, `hire <n>` (Long War's Hire Soldiers rule: §25 each, the barracks' room, nine days).
+

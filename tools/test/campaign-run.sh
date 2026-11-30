@@ -78,12 +78,23 @@ settle() {
     case "$scr" in
       UILWEWHub|UILWGeoscape|UILWEWMissionControl) return 0 ;;
       UILWEWWorldReport) key Enter; sleep 3; click NEXT >/dev/null; sleep 2 ;;
-      UILWEWEndOfMonth) reports=$((reports+1)); log "council report $reports"; shot "month-$reports"; key Enter; sleep 3 ;;
+      UILWEWEndOfMonth) reports=$((reports+1)); log "council report $reports"; shot "month-$reports"; key Enter; sleep 3; hire ;;
       UIDialogueBox|UILWEWAlert|UILWEWCouncilRequest) key Enter; sleep 3; [[ "$(field screen "$(state)")" == "$scr" ]] && { tools/test/on.sh 'tools\test\esc.ps1' >/dev/null 2>&1; sleep 2; } ;;
       *) tools/test/on.sh 'tools\test\esc.ps1' >/dev/null 2>&1; sleep 3 ;;
     esac
   done
   softlock "settling on $scr"
+}
+
+# Rookies ordered as a player replaces losses (Hire Soldiers' rule: Long War's cost, room, nine days): six, else as many as
+# money and room allow. (The sixth run's squads ran out in its third month and every mission after showed "no soldiers".)
+hire() {
+  local n r
+  for n in 6 4 2 1; do
+    r=$(lw "hire $n" | tail -1)
+    [[ "$r" == ok* ]] && { log "hired: $r"; return 0; }
+  done
+  log "hired none: $r"
 }
 
 interception() {
@@ -111,6 +122,7 @@ mission() {
     # again, 83 times in the second run.)
     log "PROBLEM mission $missions ($label): no squad select ($(state | cut -c1-120))"
     shot "no-squad-select-$missions"
+    hire
     missions=$((missions-1))
     settle
     lw "resolve $n won" >/dev/null
