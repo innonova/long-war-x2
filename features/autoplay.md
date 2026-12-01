@@ -283,3 +283,15 @@ dropped them they were read from disk again ("FullyLoading", 3,836 in the run). 
 map and holds it: after the species check (each of the 23 spawned, all pass) two idle minutes had none; the 45 left are
 each species' first load as it appears.
 
+**The Seeker that never strikes, a lead (2026-12-01, not yet tested):** its tree (XCOM 2's Faceless's, `XComAI.ini`) tries
+Long War's Strangle, then its cloak, in place of Scything Claws, and keeps the Faceless's move toward a melee target.
+Strangle is XCOM 2's Bind, which takes only an adjacent target. If that melee move finds no melee ability on the Seeker
+(Scything Claws gone, Strangle not one it counts), the Seeker never walks up to a soldier, so it never has one in reach;
+what the campaign runs show (a cloaked Seeker beside the squad, or a tile off, for sixty turns). To test with the `bt` aid
+on a Seeker: its melee move's nodes, then a move node of our own toward the nearest soldier before Strangle.
+
+**wingpu after Windows Update's restart (17:48 UTC):** its desktop came back locked, so clicks and screenshots reached the
+lock screen and the new download's click tests failed on every step (not the build). Asked the person to unlock it; set
+wingpu not to lock when idle (no sign-in on wake, no screen saver, no screen or sleep timeout) and paused its updates for a
+week (decision posted).
+
