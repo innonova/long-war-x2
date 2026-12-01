@@ -192,6 +192,7 @@ static function bool ApplyBody(XComUnitPawn Pawn, LWX2Body B, optional out int A
 	if (Mesh == none || Pawn.Mesh.SkeletalMesh == Mesh)
 		return false;
 	Pawn.Mesh.SetSkeletalMesh(Mesh);
+	OwnPhysics(Pawn, B);
 	Material = Standin(B);
 	for (i = 0; i < Mesh.Materials.Length; i++)
 	{
@@ -208,6 +209,25 @@ static function bool ApplyBody(XComUnitPawn Pawn, LWX2Body B, optional out int A
 	AnimsChanged = (OwnAnims(Pawn, B) || EnsureAnimSet(Pawn, B)) ? 1 : 0;
 	SeatWeapons(Pawn, B);
 	return true;
+}
+
+/**
+ * EW's own physics asset for the body, where its package has one by EW's naming (SM_Seeker, PHYS_Seeker): the XCOM 2
+ * template's asks for bones EW's skeleton has not, and the engine warned of each missing bone every frame: three million
+ * lines in one campaign run's log for the Seeker on the Faceless's (PHYS_Faceless on SM_Seeker), 2026-12-01.
+ */
+static function OwnPhysics(XComUnitPawn Pawn, LWX2Body B)
+{
+	local PhysicsAsset Physics;
+	local string Pkg, MeshName;
+
+	Pkg = Left(B.Mesh, InStr(B.Mesh, "."));
+	MeshName = Mid(B.Mesh, InStr(B.Mesh, ".") + 1);
+	if (Left(MeshName, 3) != "SM_")
+		return;
+	Physics = PhysicsAsset(DynamicLoadObject(Pkg $ ".PHYS_" $ Mid(MeshName, 3), class'PhysicsAsset', true));
+	if (Physics != none && Pawn.Mesh.PhysicsAsset != Physics)
+		Pawn.Mesh.SetPhysicsAsset(Physics);
 }
 
 /**

@@ -240,3 +240,16 @@ Open: EW's slide into the wall does not pose the converted door (AnimTree and se
 opened alien door is hidden, as EW leaves it. Also fixed: the bot's way round cut its path to mobility tiles where XCOM 2
 gives one move mobility ÷ 1.5.
 
+## Report (2026-12-01, the eleventh campaign run)
+
+`logs/campaign/20261201-0130/` (the first with the UFO doors): three game months in 262 minutes, 21 missions, 16
+interceptions, no crash, hang or soft lock; a landed UFO played through. Two stalemates:
+- a Floater at height 2 with no floor tile beside it: the bot now takes a floor tile within six of the goal when none
+  beside it is reachable (`NearWay`);
+- a cloaked Seeker one tile from the squad for sixty turns: never seen, never shot, and it never struck (EW's Seeker
+  strangles from its cloak). The Seeker's AI in the port is the open question; the bot holds, as a player would.
+Found in its log, fixed: **the Seeker's body warned of every missing bone every frame**, three million lines (the 888 MB
+logs): EW's Seeker on the Faceless's pawn kept XCOM 2's physics asset (PHYS_Faceless on SM_Seeker). EW's bodies now take
+their own physics asset by EW's naming where their package has one (PHYS_Seeker); the species check passes all 23 and
+the log has no such warning.
+

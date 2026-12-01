@@ -567,6 +567,10 @@ function WayToward(XComGameState_Unit Unit, TTile Goal, out array<TTile> Way)
 			if (Best.Length == 0 || Path.Length < Best.Length)
 				Best = Path;
 		}
+	// (Nothing beside the goal to stand on: a floor tile further off, up to six tiles, from which a soldier would see it (a
+	// Floater over a roof's edge, height 2, with no tile beside it; the eleventh run).)
+	if (Best.Length < 2)
+		NearWay(Unit, Goal, Best);
 	// (No way to the goal at all: to the socket of a closed UFO door, the one nearest the goal it can reach; standing there
 	// opens it (LWX2AlienDoors), and the way goes on through.)
 	if (Best.Length < 2)
@@ -578,6 +582,34 @@ function WayToward(XComGameState_Unit Unit, TTile Goal, out array<TTile> Way)
 	if (Best.Length > Reach + 1)
 		Best.Length = Reach + 1;
 	Way = Best;
+}
+
+/** The shortest way to a floor tile within six of Goal (and within a floor or two of its height). */
+function NearWay(XComGameState_Unit Unit, TTile Goal, out array<TTile> Way)
+{
+	local XComWorldData World;
+	local array<TTile> Path;
+	local TTile T;
+	local vector P;
+	local int dx, dy;
+
+	World = `XWORLD;
+	for (dx = -6; dx <= 6; dx += 2)
+		for (dy = -6; dy <= 6; dy += 2)
+		{
+			T = Goal;
+			T.X += dx;
+			T.Y += dy;
+			T.Z = Goal.Z + 2;
+			P = World.GetPositionFromTileCoordinates(T);
+			if (!World.GetFloorTileForPosition(P, T, true) || Abs(T.Z - Goal.Z) > 4)
+				continue;
+			Path.Length = 0;
+			if (!class'X2PathSolver'.static.BuildPath(Unit, Unit.TileLocation, T, Path, true) || Path.Length < 2)
+				continue;
+			if (Way.Length == 0 || Path.Length < Way.Length)
+				Way = Path;
+		}
 }
 
 /** The way to the socket of the closed alien door nearest Goal that the unit can reach. */
