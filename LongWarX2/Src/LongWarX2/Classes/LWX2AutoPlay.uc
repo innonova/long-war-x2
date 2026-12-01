@@ -626,7 +626,10 @@ function NearWay(XComGameState_Unit Unit, TTile Goal, out array<TTile> Way)
 			T.Y += dy;
 			T.Z = Goal.Z + 2;
 			P = World.GetPositionFromTileCoordinates(T);
-			if (!World.GetFloorTileForPosition(P, T, true) || Abs(T.Z - Goal.Z) > 4)
+			// (Only nearer the goal than the unit stands: else a soldier already beside an unseen Floater stepped between two
+			// tiles near it, 9 25 and 11 25, for fifty-eight turns (the thirteenth run).)
+			if (!World.GetFloorTileForPosition(P, T, true) || Abs(T.Z - Goal.Z) > 4
+				|| Abs(T.X - Goal.X) + Abs(T.Y - Goal.Y) >= Abs(Unit.TileLocation.X - Goal.X) + Abs(Unit.TileLocation.Y - Goal.Y))
 				continue;
 			Path.Length = 0;
 			if (!class'X2PathSolver'.static.BuildPath(Unit, Unit.TileLocation, T, Path, true) || Path.Length < 2)

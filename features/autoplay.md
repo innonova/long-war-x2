@@ -255,8 +255,7 @@ the log has no such warning.
 
 **Open, seen in the same log:** every ~15 s, in one burst, the game loads each EW species' animation set synchronously
 ("FullyLoading in DynamicLoadObject: GameUnit_Seeker_SF (… AS_SeekerDefault)", the Outsider's, the Mechtoid's …), even with
-no such unit on the field; 263 in a ten-minute mission. Not the body code's own loads (they now look an object up before
-loading it, which changed nothing here); the source is still to find. A likely cause of hitches, and of the fifth run's
+no such unit on the field; 263 in a ten-minute mission. (Found and fixed the same day: see below.) A likely cause of hitches, and of the fifth run's
 "hang" (the game silent while loading the Drone's set mid-mission). And the Seeker's AI: spawned beside the squad and
 seen, it struck no one in three alien turns (its tree has Long War's Strangle first); the AI writes nothing to the log, so
 that needs XCOM 2's AI debug output.
@@ -269,4 +268,18 @@ hang. Its trouble was the bot's and the runner's:
   each soldier now keeps the alien it hunts until it dies or cannot be got nearer;
 - a terror mission still running at the runner's hour (round 59, just short of its stalemate count): the runner left it and
   logged "settling inside a mission" 243 times to the end. A mission still on at the hour is now a stalemate, ended.
+
+## Report (2026-12-01, the thirteenth campaign run; the reloads found)
+
+`logs/campaign/20261201-1223/`: three game months in 282 minutes, 24 missions, 15 interceptions, no crash, hang or soft
+lock; its game log 122 MB (888 before the Seeker's physics). Two stalemates, both a soldier unable to see a Floater: once
+the last soldier stepped between two tiles beside it, 9 25 and 11 25, for 58 turns; the bot's nearby tile is now only one
+nearer the goal than it stands. (A Floater spawned beside the squad is seen; these were somewhere out of sight.)
+
+**The animation sets reloaded every few seconds, found and fixed:** a script call stack at each load showed the mod's own
+body check (CheckSwept → ApplyAll → EnsureAnimSet / SeatWeapons), every two seconds for every unit, asking for each body's
+animation set and weapon mesh; FindObject never found them (608 asks in a few minutes), and whenever the engine had
+dropped them they were read from disk again ("FullyLoading", 3,836 in the run). Now `LWX2ContentCache` loads each once a
+map and holds it: after the species check (each of the 23 spawned, all pass) two idle minutes had none; the 45 left are
+each species' first load as it appears.
 

@@ -81,17 +81,13 @@ static function AddAnimSets()
 	`log("LongWarX2: EW bodies:" @ n @ "templates given EW's animations", , 'LongWarX2');
 }
 
-/**
- * An object of EW's converted content, found if it is loaded already, else loaded: DynamicLoadObject itself went through the
- * package loader on every check (every two seconds), "FullyLoading ... GameUnit_Seeker_SF" in the log each time, the game
- * held a moment each; the eleventh campaign run's log.
- */
+/** An object of EW's converted content, loaded once and held (LWX2ContentCache). */
 static function Object Loaded(string Path, class ObjectClass)
 {
-	local Object O;
+	local LWX2ContentCache Cache;
 
-	O = FindObject(Path, ObjectClass);
-	return O != none ? O : DynamicLoadObject(Path, ObjectClass, true);
+	Cache = class'LWX2ContentCache'.static.Get();
+	return Cache != none ? Cache.Find(Path, ObjectClass) : DynamicLoadObject(Path, ObjectClass, true);
 }
 
 /** A unit's pawn given its template's EW body (once: its mesh, then its animations made again). True when given. */
