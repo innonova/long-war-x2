@@ -824,6 +824,11 @@ function Handle(string Line, out array<string> Out)
 		}
 		Out.AddItem(Look(Args));
 		return;
+	case "doorz":
+		// doorz <index (doors)> <dz>: that door raised by dz and added to the tile data again (a test aid: whether its sockets'
+		// height decides XCOM 2's pathing through it closed, the UFOs' alien doors at Z 0).
+		Out.AddItem(DoorZ(Args.Length > 1 ? int(Args[1]) : 0, Args.Length > 2 ? float(Args[2]) : 8.0));
+		return;
 	case "doors":
 		// The level's interactive actors (doors): where, whether XCOM 2 takes it for a door, its mesh, tree and sets;
 		// doors register: each added to the world's tile data again (what its PostBeginPlay does), then listed.
@@ -2224,6 +2229,24 @@ function string HireAid(int n, optional bool bIfNone)
 	if (!class'LWHiring'.static.Order(n))
 		return "ERR the order failed";
 	return "ok" @ n @ "rookies ordered (§" $ n * class'LWHiring'.static.Cost(S) $ ")";
+}
+
+/** The control port's doorz. */
+function string DoorZ(int Index, float DZ)
+{
+	local XComInteractiveLevelActor Door;
+	local int n;
+
+	foreach WorldInfo.AllActors(class'XComInteractiveLevelActor', Door)
+	{
+		if (n++ != Index)
+			continue;
+		`XWORLD.RemoveActorTileData(Door, true);
+		Door.SetLocation(Door.Location + vect(0, 0, 1) * DZ);
+		`XWORLD.AddActorTileData(Door);
+		return "ok" @ Door.Name @ "now at" @ Door.Location;
+	}
+	return "ERR no door" @ Index;
 }
 
 function Probe(out array<string> Out, float SX, float SY, int Most)

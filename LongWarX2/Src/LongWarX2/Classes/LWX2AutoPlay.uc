@@ -567,14 +567,47 @@ function WayToward(XComGameState_Unit Unit, TTile Goal, out array<TTile> Way)
 			if (Best.Length == 0 || Path.Length < Best.Length)
 				Best = Path;
 		}
+	// (No way to the goal at all: to the socket of a closed UFO door, the one nearest the goal it can reach; standing there
+	// opens it (LWX2AlienDoors), and the way goes on through.)
+	if (Best.Length < 2)
+		DoorWay(Unit, Goal, Best);
 	if (Best.Length < 2)
 		return;
-	// (Long War's mobility as the port sets it, in tiles (the bot's moves reach 12 to 13 with 14), less a little for the
-	// path's corners; a dash if it is more, which the move takes as its second point.)
-	Reach = Max(2, int(Unit.GetCurrentStat(eStat_Mobility)) - 2);
+	// (XCOM 2 gives one move mobility ÷ 1.5 tiles (8 at 12), less one for the path's corners.)
+	Reach = Max(2, int(Unit.GetCurrentStat(eStat_Mobility) / 1.5) - 1);
 	if (Best.Length > Reach + 1)
 		Best.Length = Reach + 1;
 	Way = Best;
+}
+
+/** The way to the socket of the closed alien door nearest Goal that the unit can reach. */
+function DoorWay(XComGameState_Unit Unit, TTile Goal, out array<TTile> Way)
+{
+	local XComInteractiveLevelActor Door;
+	local array<TTile> Tiles, Path;
+	local array<name> Names;
+	local float D, BestD;
+	local int i;
+
+	BestD = 1000000;
+	foreach AllActors(class'XComInteractiveLevelActor', Door)
+	{
+		if (!class'LWX2AlienDoors'.static.IsAlienDoor(Door) || Door.IsOpenDoor())
+			continue;
+		Names.Length = 0;
+		Tiles = class'LWX2AlienDoors'.static.SocketTiles(Door, Names);
+		for (i = 0; i < Tiles.Length; i++)
+		{
+			D = Abs(Tiles[i].X - Goal.X) + Abs(Tiles[i].Y - Goal.Y) + 2 * Abs(Tiles[i].Z - Goal.Z);
+			if (D >= BestD)
+				continue;
+			Path.Length = 0;
+			if (!class'X2PathSolver'.static.BuildPath(Unit, Unit.TileLocation, Tiles[i], Path, true) || Path.Length < 2)
+				continue;
+			BestD = D;
+			Way = Path;
+		}
+	}
 }
 
 /** One move toward a goal: the best tile within reach (nearer the goal; near the squad and in cover while fighting). */

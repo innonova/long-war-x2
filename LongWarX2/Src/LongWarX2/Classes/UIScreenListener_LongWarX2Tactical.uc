@@ -330,6 +330,9 @@ function CheckSwept()
 	class'LWX2LevelDrops'.static.Update();
 	// Zombies and their Chryssalid eggs (LWX2Zombies).
 	class'LWX2Zombies'.static.Update();
+	// EW's UFO doors opening for a unit beside them, as EW's do (XCOM 2 paths through none closed; LWX2AlienDoors).
+	if (class'LWX2EWMapPieces'.static.HasMap())
+		class'LWX2AlienDoors'.static.Get(class'WorldInfo'.static.GetWorldInfo()).Update();
 	// Bioelectric Skin's reveal (LWX2Bioelectric).
 	class'LWX2Bioelectric'.static.Update();
 	// EW's radar, made once a soldier of the squad has a Motion Tracker or Bioelectric Skin (UILWEWRadar).

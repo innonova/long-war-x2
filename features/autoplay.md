@@ -230,3 +230,13 @@ the port a player can still open an alien door by hand; the aliens' AI does not,
 two placed actors field by field, and XCOM 2's own sliding doors, if it has any, in the SDK's content); failing that,
 open an alien door as EW does, when a unit of either side moves next to it.
 
+**UFO doors open as EW's do (2026-12-01, `LWX2AlienDoors`):** a closed alien door opens once a unit of either side stands
+at one of its sockets, as XCOM 2's own OpenAllDoors cheat opens a door (the object's state interacted with, then, with the
+state in the history, the door's animation played with no unit, so it does not wait for a unit's opening animation). The
+bot, with no way to its goal, walks to the reachable socket of the closed alien door nearest it. Checked on
+LAbductor_FarmOutskirts (the tenth run's stalemate): a soldier beside a door opened it, another then walked through in
+three tiles; the bot won the map in its first try, all 14 aliens dead, one door opened by an alien Drone, one by a soldier.
+Open: EW's slide into the wall does not pose the converted door (AnimTree and set as the swing doors', which do play), so an
+opened alien door is hidden, as EW leaves it. Also fixed: the bot's way round cut its path to mobility tiles where XCOM 2
+gives one move mobility ÷ 1.5.
+
