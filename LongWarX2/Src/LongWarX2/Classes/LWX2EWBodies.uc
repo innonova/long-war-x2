@@ -55,7 +55,7 @@ static function AddAnimSets()
 	Manager = class'X2CharacterTemplateManager'.static.GetCharacterTemplateManager();
 	foreach default.Bodies(B)
 	{
-		Set = AnimSet(DynamicLoadObject(B.AnimSet, class'AnimSet', true));
+		Set = AnimSet(Loaded(B.AnimSet, class'AnimSet'));
 		if (Set == none)
 		{
 			`log("LongWarX2: EW bodies:" @ B.Template @ "keeps XCOM 2's body (no" @ B.AnimSet $ ")", , 'LongWarX2');
@@ -79,6 +79,19 @@ static function AddAnimSets()
 			}
 	}
 	`log("LongWarX2: EW bodies:" @ n @ "templates given EW's animations", , 'LongWarX2');
+}
+
+/**
+ * An object of EW's converted content, found if it is loaded already, else loaded: DynamicLoadObject itself went through the
+ * package loader on every check (every two seconds), "FullyLoading ... GameUnit_Seeker_SF" in the log each time, the game
+ * held a moment each; the eleventh campaign run's log.
+ */
+static function Object Loaded(string Path, class ObjectClass)
+{
+	local Object O;
+
+	O = FindObject(Path, ObjectClass);
+	return O != none ? O : DynamicLoadObject(Path, ObjectClass, true);
 }
 
 /** A unit's pawn given its template's EW body (once: its mesh, then its animations made again). True when given. */
@@ -188,7 +201,7 @@ static function bool ApplyBody(XComUnitPawn Pawn, LWX2Body B, optional out int A
 		SeatWeapons(Pawn, B);
 		return false;
 	}
-	Mesh = SkeletalMesh(DynamicLoadObject(B.Mesh, class'SkeletalMesh', true));
+	Mesh = SkeletalMesh(Loaded(B.Mesh, class'SkeletalMesh'));
 	if (Mesh == none || Pawn.Mesh.SkeletalMesh == Mesh)
 		return false;
 	Pawn.Mesh.SetSkeletalMesh(Mesh);
@@ -225,7 +238,7 @@ static function OwnPhysics(XComUnitPawn Pawn, LWX2Body B)
 	MeshName = Mid(B.Mesh, InStr(B.Mesh, ".") + 1);
 	if (Left(MeshName, 3) != "SM_")
 		return;
-	Physics = PhysicsAsset(DynamicLoadObject(Pkg $ ".PHYS_" $ Mid(MeshName, 3), class'PhysicsAsset', true));
+	Physics = PhysicsAsset(Loaded(Pkg $ ".PHYS_" $ Mid(MeshName, 3), class'PhysicsAsset'));
 	if (Physics != none && Pawn.Mesh.PhysicsAsset != Physics)
 		Pawn.Mesh.SetPhysicsAsset(Physics);
 }
@@ -245,7 +258,7 @@ static function SeatWeapons(XComUnitPawn Pawn, LWX2Body B, optional SkeletalMesh
 
 	if (B.WeaponMesh == "" || B.WeaponMesh == "none" || Pawn == none || Pawn.Mesh.GetSocketByName('Inven_R_Hand') == none)
 		return;
-	Mine = SkeletalMesh(DynamicLoadObject(B.WeaponMesh, class'SkeletalMesh', true));
+	Mine = SkeletalMesh(Loaded(B.WeaponMesh, class'SkeletalMesh'));
 	// (XCOM 2 attaches a weapon to its socket by name: on EW's skeleton the socket is not found and the weapon is left
 	// unattached, where its actor stands. One attached before the body was given hangs from a bone the body has not: the
 	// ADVENT MEC's gun from its Inven_R_Hand bone, which EW's MEC has as a socket only.)
@@ -296,7 +309,7 @@ static function DressWeapon(SkeletalMeshComponent C, LWX2Body B)
 	local LWX2Body Look;
 	local int i;
 
-	Mesh = SkeletalMesh(DynamicLoadObject(B.WeaponMesh, class'SkeletalMesh', true));
+	Mesh = SkeletalMesh(Loaded(B.WeaponMesh, class'SkeletalMesh'));
 	if (Mesh == none || C.SkeletalMesh == Mesh)
 		return;
 	C.SetSkeletalMesh(Mesh);
@@ -319,7 +332,7 @@ static function bool EnsureAnimSet(XComUnitPawn Pawn, LWX2Body B)
 
 	if (Pawn.Mesh == none)
 		return false;
-	Set = AnimSet(DynamicLoadObject(B.AnimSet, class'AnimSet', true));
+	Set = AnimSet(Loaded(B.AnimSet, class'AnimSet'));
 	if (Set == none || (Pawn.Mesh.AnimSets.Length > 0 && Pawn.Mesh.AnimSets[Pawn.Mesh.AnimSets.Length - 1] == Set))
 		return false;
 	Pawn.Mesh.AnimSets.RemoveItem(Set);
@@ -336,7 +349,7 @@ static function bool OwnAnims(XComUnitPawn Pawn, LWX2Body B)
 
 	if (!B.OwnAnimsOnly || Pawn.Mesh == none)
 		return false;
-	Set = AnimSet(DynamicLoadObject(B.AnimSet, class'AnimSet', true));
+	Set = AnimSet(Loaded(B.AnimSet, class'AnimSet'));
 	if (Set == none)
 		return false;
 	for (i = Pawn.Mesh.AnimSets.Length - 1; i >= 0; i--)
@@ -541,14 +554,14 @@ static function MaterialInterface Standin(LWX2Body B, optional string ParentPath
 	local MaterialInstanceConstant MIC;
 	local Texture T;
 
-	Parent = Material(DynamicLoadObject(ParentPath != "" ? ParentPath : default.MaterialParent, class'Material', true));
-	T = Texture(DynamicLoadObject(B.Diffuse, class'Texture', true));
+	Parent = Material(Loaded(ParentPath != "" ? ParentPath : default.MaterialParent, class'Material'));
+	T = Texture(Loaded(B.Diffuse, class'Texture'));
 	if (Parent == none || T == none)
 		return none;
 	MIC = new class'MaterialInstanceConstant';
 	MIC.SetParent(Parent);
 	MIC.SetTextureParameterValue('Diffuse', T);
-	T = Texture(DynamicLoadObject(B.Normal, class'Texture', true));
+	T = Texture(Loaded(B.Normal, class'Texture'));
 	if (T != none)
 		MIC.SetTextureParameterValue('Normal', T);
 	return MIC;

@@ -253,3 +253,11 @@ logs): EW's Seeker on the Faceless's pawn kept XCOM 2's physics asset (PHYS_Face
 their own physics asset by EW's naming where their package has one (PHYS_Seeker); the species check passes all 23 and
 the log has no such warning.
 
+**Open, seen in the same log:** every ~15 s, in one burst, the game loads each EW species' animation set synchronously
+("FullyLoading in DynamicLoadObject: GameUnit_Seeker_SF (… AS_SeekerDefault)", the Outsider's, the Mechtoid's …), even with
+no such unit on the field; 263 in a ten-minute mission. Not the body code's own loads (they now look an object up before
+loading it, which changed nothing here); the source is still to find. A likely cause of hitches, and of the fifth run's
+"hang" (the game silent while loading the Drone's set mid-mission). And the Seeker's AI: spawned beside the squad and
+seen, it struck no one in three alien turns (its tree has Long War's Strangle first); the AI writes nothing to the log, so
+that needs XCOM 2's AI debug output.
+
