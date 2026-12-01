@@ -160,6 +160,16 @@ mission() {
     if [[ "$(field round "$st")" != "$lastround" ]]; then lastround=$(field round "$st"); since=$SECONDS; fi
     if (( SECONDS - since > 600 )); then softlock "mission $missions: no new round for 10 minutes"; since=$SECONDS; fi
   done
+  # (Still in the mission at the hour: a stalemate too, ended so the campaign goes on; left running, the twelfth run's terror
+  # mission had the runner settle "inside a mission" 243 times for its last two hours.)
+  st=$(state)
+  if [[ "$st" == *phase=tactical* && "$st" != *ended=1* ]] && ! [[ "$(field screen "$st")" == UIMissionSummary ]]; then
+    stalemates=$((stalemates+1))
+    log "STALEMATE mission $missions ($label): an hour; $(lw 'autoplay stats' | cut -c1-200)"
+    shot "stalemate-$stalemates"
+    lw "autoplay off" >/dev/null; lw "win" >/dev/null
+    sleep 10
+  fi
   log "mission $missions: $(lw 'autoplay stats' | cut -c1-300)"
   lw "autoplay off" >/dev/null
   shot "mission-$missions-end"

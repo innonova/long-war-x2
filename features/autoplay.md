@@ -261,3 +261,12 @@ loading it, which changed nothing here); the source is still to find. A likely c
 seen, it struck no one in three alien turns (its tree has Long War's Strangle first); the AI writes nothing to the log, so
 that needs XCOM 2's AI debug output.
 
+## Report (2026-12-01, the twelfth campaign run)
+
+`logs/campaign/20261201-0619/`: two game months of three in its six hours, 20 missions, 17 interceptions, no crash or
+hang. Its trouble was the bot's and the runner's:
+- a council assault where two soldiers turned between two Chryssalids, back and forth over the same tiles for sixty turns:
+  each soldier now keeps the alien it hunts until it dies or cannot be got nearer;
+- a terror mission still running at the runner's hour (round 59, just short of its stalemate count): the runner left it and
+  logged "settling inside a mission" 243 times to the end. A mission still on at the hour is now a stalemate, ended.
+

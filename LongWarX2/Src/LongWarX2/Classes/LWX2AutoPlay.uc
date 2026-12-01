@@ -23,6 +23,9 @@ var array<name> UsedNames;
 var array<int> UsedCounts;
 /** The abilities XCOM 2 offered the bot's units (usable then), for those it never used: what its rules leave untried. */
 var array<name> OfferedNames;
+/** Each soldier's alien to hunt (unit, alien), kept until it dies or cannot be got nearer: else two soldiers turned between
+ *  two Chryssalids, back and forth over the same tiles for sixty turns (the twelfth run). */
+var array<int> HuntUnits, HuntAliens;
 var float IdleSince;
 var string LastLine;
 /** Why the last unit's Act found nothing (logged when a unit is done with action points left). */
@@ -516,11 +519,32 @@ function bool MoveOn(XComGameState_Unit Unit, bool bEnemiesSeen)
 	{
 		// (The nearest alien it can get nearer to, of the three nearest: one it cannot reach (stuck in a wall, out of sight
 		// a tile away) had the squad overwatch beside it for sixty turns, the fifth run's council assault.)
+		// (The alien hunted last first, while it lives.)
+		j = HuntUnits.Find(Unit.ObjectID);
+		if (j != INDEX_NONE)
+			for (k = 0; k < Aliens.Length; k++)
+				if (Aliens[k].ObjectID == HuntAliens[j])
+				{
+					Other = Aliens[k];
+					Aliens.Remove(k, 1);
+					Aliens.InsertItem(0, Other);
+					break;
+				}
 		for (k = 0; k < Min(3, Aliens.Length); k++)
 		{
 			GoalName = string(Aliens[k].GetMyTemplateName()) @ "#" $ Aliens[k].ObjectID;
 			if (MoveToward(Unit, Aliens[k].TileLocation, GoalName, Middle, bEnemiesSeen, true))
+			{
+				j = HuntUnits.Find(Unit.ObjectID);
+				if (j == INDEX_NONE)
+				{
+					HuntUnits.AddItem(Unit.ObjectID);
+					HuntAliens.AddItem(Aliens[k].ObjectID);
+				}
+				else
+					HuntAliens[j] = Aliens[k].ObjectID;
 				return true;
+			}
 			Whys $= (Whys != "" ? "; " : "") $ WhyIdle;
 		}
 		WhyIdle = Whys;
