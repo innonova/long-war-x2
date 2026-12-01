@@ -204,3 +204,20 @@ New in the report: the ability-bar abilities XCOM 2 offered and the bot never us
 sniper overwatch, Hunker Down, Carry Unit, Run & Gun, the Battle Scanner; the squads rarely live long enough for more of
 Long War's actives to show. Rules for those are next.
 
+## Report (2026-12-01, the tenth campaign run; UFO doors)
+
+`logs/campaign/20261130-2016/`: three game months in 275 minutes, 22 missions, 12 interceptions, no crash, hang or soft
+lock; two stalemates:
+- **A landed UFO** (LAbductor_FarmOutskirts): no soldier could find any way to tiles beside a Floater. Looked into on that
+  map with test aids: **a closed alien door does not let units through.** Its interaction points pair across the doorway
+  as XCOM 2 wants (Outside02 with Inside04 and so on, as the Truckstop's swing door, which units do walk through); the
+  doorway's tiles are floor, enterable, not blocked; registering the doors with the tile data again changes nothing; yet a
+  soldier three tiles from the door finds no path through it, only the long way round through other rooms. XCOM 2 links a
+  door's socket pairs for pathing in native code (DestSocket: "connected to for pathing"), so what it wants of a five-tile
+  alien door that a one-tile swing door has is not readable; next: what differs between the two placed actors (the alien
+  door's AnimTree and states, its sockets' heights, its collision), and whether the aliens inside are as shut in. Matters
+  for the player: on a landed or crashed UFO a room behind a closed alien door may be out of reach.
+- **A terror mission**: the last soldier fired 52 pistol shots at a Chryssalid (113%) and its health stayed 10. The bot's
+  lines for that mission are not in the saved game log (888 MB of XCOM 2's net-index noise); no damage reduction line for
+  the Chryssalid either, so not Long War's reduction rounding to nothing. Open.
+
