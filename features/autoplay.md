@@ -221,3 +221,12 @@ lock; two stalemates:
   lines for that mission are not in the saved game log (888 MB of XCOM 2's net-index noise); no damage reduction line for
   the Chryssalid either, so not Long War's reduction rounding to nothing. Open.
 
+**The alien door, narrowed (2026-12-01):** opened by hand (a soldier at its socket, `Interact_OpenDoor`), the same door
+lets units through at once: three tiles from 57 16 to 54 16, where closed it had no way through. So XCOM 2 paths through a
+closed swing door (the Truckstop's) but not through a closed alien door, though both are interactive doors with paired
+sockets; what decides that is native. In EW every door, the UFOs' sliding ones too, opens by itself as a unit passes. In
+the port a player can still open an alien door by hand; the aliens' AI does not, so aliens can stay shut in a UFO's room
+(the stalemates on landed UFOs). Next, in order of faithfulness: find what XCOM 2's pathing wants of a door (compare the
+two placed actors field by field, and XCOM 2's own sliding doors, if it has any, in the SDK's content); failing that,
+open an alien door as EW does, when a unit of either side moves next to it.
+
