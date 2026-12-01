@@ -295,3 +295,9 @@ lock screen and the new download's click tests failed on every step (not the bui
 wingpu not to lock when idle (no sign-in on wake, no screen saver, no screen or sleep timeout) and paused its updates for a
 week (decision posted).
 
+**The Seeker strikes now (2026-12-01):** the lead held. Its tree (`XComAI.ini`) now strangles a soldier beside it, else
+cloaks, else moves in for the Strangle (the Viper's move for its Bind, else XCOM 2's hunt toward the nearest enemy).
+Checked with a Seeker spawned six tiles from the squad with Long War's setup (`spawn LWX2Char_23 6 23`; without the species
+number the spawn aid gives none of Long War's abilities, which had made an earlier test say nothing): within two alien turns
+it had a soldier, whose health went 7, 6, 4 over the next turns.
+
