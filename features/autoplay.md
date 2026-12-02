@@ -336,4 +336,8 @@ start (`LWX2PartPlacer.RegisterDoors`). Checked on the Abductor: both hull ladde
 step (13 31 0 to 13 30 7, 13 15 0 to 13 16 7), with no test aid but `put`. The two mesh-less ones (52 37 2 to 52 36 4) do not:
 neither end is a floor units enter; likely pieces whose mesh did not come across, open. Converter 102: every map converted
 again, so its ladders are XCOM 2's.
+Checked on LSupplyShip_RockyGorge after every map was converted again (converter 102): 18 of its 19 ladders climb in one
+step from foot to top (the hull's SupplyShipLadder_448s to the roof, the AlienLadderA_256s to the upper deck, the
+AlienLadderA_192s, and all five AirLift_192s, the UFO's lifts); one AlienLadderA_192 (46 53 0) does not. The bot's 40 turns
+there ended with a Drone at 51 60 0, east of every ladder, that no floor reached: the bot's limit, not the ladders'.
 
