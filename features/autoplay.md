@@ -330,3 +330,10 @@ doors), and the ladder mesh's own collision at its top and bottom.
 `logs/campaign/20261202-0224/` (with the Seeker's move for its Strangle): three game months in 213 minutes, 20 missions,
 12 interceptions, and for the first time no stalemate, soft lock, crash or hang.
 
+**The ladders climb (2026-12-02):** registered with the tile data alone they linked nothing; taken out of it and added again,
+and the tiles at their top and bottom built again (`DebugRebuildTileData`), they do. Done for every ladder at the battle's
+start (`LWX2PartPlacer.RegisterDoors`). Checked on the Abductor: both hull ladders go from the ground to the UFO's wing in one
+step (13 31 0 to 13 30 7, 13 15 0 to 13 16 7), with no test aid but `put`. The two mesh-less ones (52 37 2 to 52 36 4) do not:
+neither end is a floor units enter; likely pieces whose mesh did not come across, open. Converter 102: every map converted
+again, so its ladders are XCOM 2's.
+

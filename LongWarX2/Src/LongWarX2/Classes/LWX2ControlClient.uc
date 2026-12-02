@@ -826,8 +826,9 @@ function Handle(string Line, out array<string> Out)
 		return;
 	case "ladders":
 		// ladders: each XComLadder's place, kind, height, and its top and bottom as XCOM 2 takes them, with their tiles (a test
-		// aid: EW's ladders placed as XCOM 2's, converter's Ladder=).
-		Ladders(Out);
+		// aid: EW's ladders placed as XCOM 2's, converter's Ladder=); 'ladders rebuild': each taken from the tile data and added
+		// again, and the tiles at its top and bottom rebuilt (whether that links its climb).
+		Ladders(Out, Args.Length > 1 && Args[1] ~= "rebuild");
 		return;
 	case "doorz":
 		// doorz <index (doors)> <dz>: that door raised by dz and added to the tile data again (a test aid: whether its sockets'
@@ -2237,7 +2238,7 @@ function string HireAid(int n, optional bool bIfNone)
 }
 
 /** The control port's ladders. */
-function Ladders(out array<string> Out)
+function Ladders(out array<string> Out, optional bool bRebuild)
 {
 	local XComLadder L;
 	local TTile T, B;
@@ -2249,6 +2250,13 @@ function Ladders(out array<string> Out)
 		Bottom = L.GetBottom();
 		T = `XWORLD.GetTileCoordinatesFromPosition(Top);
 		B = `XWORLD.GetTileCoordinatesFromPosition(Bottom);
+		if (bRebuild)
+		{
+			`XWORLD.RemoveActorTileData(L, true);
+			`XWORLD.AddActorTileData(L);
+			`XWORLD.DebugRebuildTileData(T);
+			`XWORLD.DebugRebuildTileData(B);
+		}
 		Out.AddItem(L.Name @ "at" @ L.Location @ "kind" @ L.nLadderType @ "height" @ L.GetHeight() @ "top" @ L.GetTop() @ "tile" @ T.X @ T.Y @ T.Z
 			@ "bottom" @ L.GetBottom() @ "tile" @ B.X @ B.Y @ B.Z @ "mesh" @ (L.StaticMesh != none ? PathName(L.StaticMesh.StaticMesh) : "none"));
 	}

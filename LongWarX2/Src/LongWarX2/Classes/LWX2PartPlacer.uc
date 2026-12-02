@@ -228,6 +228,8 @@ static function int RegisterDoors(Actor Finder)
 {
 	local XComInteractiveLevelActor Door;
 	local XComLadder Ladder;
+	local vector Top, Bottom;
+	local TTile T;
 	local int n;
 
 	foreach Finder.WorldInfo.AllActors(class'XComInteractiveLevelActor', Door)
@@ -235,9 +237,20 @@ static function int RegisterDoors(Actor Finder)
 		`XWORLD.AddActorTileData(Door);
 		n++;
 	}
-	// (And EW's ladders, XCOM 2's XComLadder in the plot (converter 102): their climb in the tile data the same way.)
+	// (And EW's ladders, XCOM 2's XComLadder in the plot (converter 102). Added to the tile data alone they climbed nowhere:
+	// taken out and added again, and the tiles at their top and bottom built again, the climb links (a soldier went up the
+	// Abductor's ladder to its wing in one step, where before there was no way; 2026-12-02).)
 	foreach Finder.WorldInfo.AllActors(class'XComLadder', Ladder)
+	{
+		Top = Ladder.GetTop();
+		Bottom = Ladder.GetBottom();
+		`XWORLD.RemoveActorTileData(Ladder, true);
 		`XWORLD.AddActorTileData(Ladder);
+		T = `XWORLD.GetTileCoordinatesFromPosition(Top);
+		`XWORLD.DebugRebuildTileData(T);
+		T = `XWORLD.GetTileCoordinatesFromPosition(Bottom);
+		`XWORLD.DebugRebuildTileData(T);
+	}
 	return n;
 }
 

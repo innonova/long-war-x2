@@ -58,8 +58,9 @@ export { CONVERTER_VERSION }
 // (93: the skin warmth less yellow, measured on Shen against EW)
 // (94: EW's static lights marked Baked (their light is in EW's light maps); the plot tags them, the mod lets them light the
 // units only, not the pieces a second time: a night map's doubled moonlight, aek 2026-11-25)
-// (Not yet a version: EW's ladders (XComLadder, the UFOs' gravity lifts too) written so (Ladder=<its type>), the plot placing
-// them as XCOM 2's XComLadder; the climb does not connect yet (features/autoplay.md), so no map is converted again for it.)
+// (102: EW's ladders (XComLadder, the UFOs' gravity lifts too) written so (Ladder=<its type>), the plot placing them as XCOM
+// 2's XComLadder, which the mod links into the tile data at the battle's start; as plain pieces a UFO's upper deck was out of
+// everyone's reach: the landed UFOs' stalemates, 2026-12-02)
 // (101: a piece EW keeps from casting dynamic shadows (bCastDynamicShadow false: its shadow is baked) written so
 // (NoDynamicShadow=true), the plot's piece casting none either: the Trainyard's background mountains, terrain, trees and
 // trains shaded its whole play area from its low live sun, aek's very-dark.png 2026-11-29)
