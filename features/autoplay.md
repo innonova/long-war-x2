@@ -325,3 +325,8 @@ is how and when XCOM 2 links a ladder into the tile data (native). Leads left: w
 world data is first built (and our registration at the battle's start comes after, too late for ladders though not for
 doors), and the ladder mesh's own collision at its top and bottom.
 
+## Report (2026-12-02, the fifteenth campaign run: the first without a fault)
+
+`logs/campaign/20261202-0224/` (with the Seeker's move for its Strangle): three game months in 213 minutes, 20 missions,
+12 interceptions, and for the first time no stalemate, soft lock, crash or hang.
+
