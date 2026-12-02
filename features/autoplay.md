@@ -319,4 +319,9 @@ link is not in the tile data, though the actor is an XComLadder and is registere
 ones (1448, 1449, 128 units) are EW's lifts. What XCOM 2 needs to link a ladder is native: next, an XCOM 2 parcel's own
 ladder (how it is placed, its mesh's collision) beside ours, and whether the plot's world data, built in the editor with the
 template, is what has the links.
+XCOM 2's own placed ladder (AdventSecurityTower_3x3_A, read with our package tools) carries only StaticMesh,
+StaticMeshComponent, Location, Rotation and CollisionComponent: nothing ours lacks. So it is not the actor's properties; it
+is how and when XCOM 2 links a ladder into the tile data (native). Leads left: whether the links are made only as a map's
+world data is first built (and our registration at the battle's start comes after, too late for ladders though not for
+doors), and the ladder mesh's own collision at its top and bottom.
 
