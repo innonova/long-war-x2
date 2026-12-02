@@ -58,6 +58,8 @@ export { CONVERTER_VERSION }
 // (93: the skin warmth less yellow, measured on Shen against EW)
 // (94: EW's static lights marked Baked (their light is in EW's light maps); the plot tags them, the mod lets them light the
 // units only, not the pieces a second time: a night map's doubled moonlight, aek 2026-11-25)
+// (Not yet a version: EW's ladders (XComLadder, the UFOs' gravity lifts too) written so (Ladder=<its type>), the plot placing
+// them as XCOM 2's XComLadder; the climb does not connect yet (features/autoplay.md), so no map is converted again for it.)
 // (101: a piece EW keeps from casting dynamic shadows (bCastDynamicShadow false: its shadow is baked) written so
 // (NoDynamicShadow=true), the plot's piece casting none either: the Trainyard's background mountains, terrain, trees and
 // trains shaded its whole play area from its low live sun, aek's very-dark.png 2026-11-29)
@@ -337,7 +339,7 @@ interface Frac { indices: number; minZ: number; maxZ: number; toughness: string 
 interface LightMap { color: number; dir: number; s0: number[]; s1: number[]; scale: number[]; bias: number[]; uv: number }
 /** Per static mesh (its export index), each placement's own vertex colours (or undefined): overrideColoursOf. */
 const instanceColours = new Map<number, (Uint8Array | undefined)[]>()
-interface Piece { lightmap?: LightMap; mesh: string; loc: number[]; rot: number[]; scale: number[]; materials: number[]; extent: number[]; fractured: boolean; cover: Cover; frac?: Frac; noDynamicShadow?: boolean }
+interface Piece { lightmap?: LightMap; mesh: string; loc: number[]; rot: number[]; scale: number[]; materials: number[]; extent: number[]; fractured: boolean; cover: Cover; frac?: Frac; noDynamicShadow?: boolean; ladder?: string }
 const pieces: Piece[] = []
 const skipped: Record<string, number> = {}
 exports.forEach((e, i) => {
@@ -387,6 +389,12 @@ exports.forEach((e, i) => {
     frac: comp.name === 'FracturedStaticMeshComponent' ? fracOf(i, tags, ref(comp) - 1, ctags) : undefined,
     // (EW draws its shadow from its light maps and shadow maps only: no live shadow from the live sun; converter 101.)
     noDynamicShadow: ['bCastDynamicShadow', 'CastShadow'].some((n) => (ctags.find((t) => t.name === n) as { boolValue?: number } | undefined)?.boolValue === 0),
+    // (EW's ladders, its UFOs' gravity lifts among them, as XCOM 2's XComLadder, nearly EW's class: placed as plain pieces
+    // they climbed nowhere, and a UFO's upper deck was out of everyone's reach; converter 102.)
+    ladder: e.type === 'XComLadder' ? (() => {
+      const t = inherited(i, tags, 'nLadderType', 26)
+      return t ? String(pkg.names[new DataView(t.value.buffer, t.value.byteOffset).getInt32(0, true)].name) : 'Ladder'
+    })() : undefined,
   })
 })
 
@@ -2052,7 +2060,7 @@ const lines = [
   ),
   ...pieces.map(
     (p) =>
-      `+Pieces=(Mesh="${rename(p.mesh)}",Loc=(X=${n(p.loc[0]!)},Y=${n(p.loc[1]!)},Z=${n(p.loc[2]!)}),Rot=(Pitch=${p.rot[0]},Yaw=${p.rot[1]},Roll=${p.rot[2]}),Scale=(X=${n(p.scale[0]!)},Y=${n(p.scale[1]!)},Z=${n(p.scale[2]!)})${p.materials.length ? `,Materials=(${p.materials.map((m) => `"${m ? rename(pathOf(m)) : ''}"`).join(',')})` : ''}${isBackdrop(p) ? ',Backdrop=true' : ''}${p.fractured ? ',Fractured=true' : ''}${p.noDynamicShadow ? ',NoDynamicShadow=true' : ''}${p.frac ? `,Frac=(Indices=${p.frac.indices},MinZ=${n(p.frac.minZ)},MaxZ=${n(p.frac.maxZ)},Toughness=${p.frac.toughness || 'None'})` : ''}${coverText(p.cover)}${lightmapText(p.lightmap)})`,
+      `+Pieces=(Mesh="${rename(p.mesh)}",Loc=(X=${n(p.loc[0]!)},Y=${n(p.loc[1]!)},Z=${n(p.loc[2]!)}),Rot=(Pitch=${p.rot[0]},Yaw=${p.rot[1]},Roll=${p.rot[2]}),Scale=(X=${n(p.scale[0]!)},Y=${n(p.scale[1]!)},Z=${n(p.scale[2]!)})${p.materials.length ? `,Materials=(${p.materials.map((m) => `"${m ? rename(pathOf(m)) : ''}"`).join(',')})` : ''}${isBackdrop(p) ? ',Backdrop=true' : ''}${p.fractured ? ',Fractured=true' : ''}${p.noDynamicShadow ? ',NoDynamicShadow=true' : ''}${p.ladder ? `,Ladder=${p.ladder}` : ''}${p.frac ? `,Frac=(Indices=${p.frac.indices},MinZ=${n(p.frac.minZ)},MaxZ=${n(p.frac.maxZ)},Toughness=${p.frac.toughness || 'None'})` : ''}${coverText(p.cover)}${lightmapText(p.lightmap)})`,
   ),
 ]
 writeFileSync(iniOut, lines.join('\r\n') + '\r\n')

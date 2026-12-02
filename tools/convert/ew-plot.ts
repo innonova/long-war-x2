@@ -23,7 +23,7 @@ export interface EWMap {
   playCenter: number[]
   playExtent: number[]
   dropZones: number[][]
-  pieces: { mesh: string; loc: number[]; rot: number[]; scale: number[]; materials: string[]; backdrop: boolean; fractured: boolean; noDynamicShadow: boolean; cover: string[]; frac?: { indices: number; minZ: number; maxZ: number; toughness: string }; lightmap?: PieceLightmap }[]
+  pieces: { mesh: string; loc: number[]; rot: number[]; scale: number[]; materials: string[]; backdrop: boolean; fractured: boolean; noDynamicShadow: boolean; ladder?: string; cover: string[]; frac?: { indices: number; minZ: number; maxZ: number; toughness: string }; lightmap?: PieceLightmap }[]
   /** EW's doors (ew-map.ts): mesh, AnimTree, AnimSets, physics, where, the idle animation, the interaction points. */
   doors: { mesh: string; materials: string[]; tree: string; physics: string; sets: string[]; loc: number[]; rot: number[]; scale: number[]; idle: string; blocksSight: boolean; window: boolean; points: Record<string, string>[] }[]
   looks: Map<string, { kind: string; diffuse: string; normal: string; mask: string; tile?: number }>
@@ -85,6 +85,7 @@ export function readSection(text: string): EWMap {
         backdrop: /Backdrop=true/.test(line),
         fractured: /Fractured=true/.test(line),
         noDynamicShadow: /NoDynamicShadow=true/.test(line),
+        ladder: /,Ladder=(\w+)/.exec(line)?.[1],
         frac: (() => {
           const f = /Frac=\(Indices=(\d+),MinZ=([-\d.]+),MaxZ=([-\d.]+),Toughness=(\w+)\)/.exec(line)
           return f ? { indices: Number(f[1]), minZ: Number(f[2]), maxZ: Number(f[3]), toughness: f[4]! } : undefined
@@ -475,6 +476,9 @@ export function writePlot(template: Uint8Array, map: EWMap, settings: PlotSettin
   let fracCount = 0
   const fracClass = () => importRef('XComGame.XComFracLevelActor', 'Class', 'Core')
   const fracDefault = () => importRef('XComGame.Default__XComFracLevelActor', 'XComFracLevelActor', 'XComGame')
+  const ladderClass = () => importRef('XComGame.XComLadder', 'Class', 'Core')
+  const ladderDefault = () => importRef('XComGame.Default__XComLadder', 'XComLadder', 'XComGame')
+  let ladderCount = 0
   for (const piece of pieces) {
     // Its stand-ins first: they are exports too, and the actor's component must come right after the actor.
     const inBuilding = map.buildings.some((b) => [0, 1, 2].every((c) => Math.abs(piece.loc[c]! - b.center[c]!) <= b.extent[c]! + 16))
@@ -518,8 +522,15 @@ export function writePlot(template: Uint8Array, map: EWMap, settings: PlotSettin
       }
       else set(atags, tBool({ ClimbOnto: 'bCanClimbOnto', ClimbOver: 'bCanClimbOver', Destination: 'bIsValidDestination', IgnoreForCover: 'bIgnoreForCover' }[k]!, val === 'true'))
     }
+    // (EW's ladder, its UFOs' gravity lifts too, as XCOM 2's XComLadder (nearly EW's class): its mesh on the ladder's own
+    // component (StaticMesh, as the class names it) and EW's kind of ladder; converter 102.)
+    const ladder = !frac && piece.ladder ? piece.ladder : undefined
+    if (ladder) {
+      set(atags, tObj('StaticMesh', compRef))
+      set(atags, tName('nLadderType', ladder))
+    }
     addExport(sampleActor, actorName, level, serialize({ head: actorHead(actorSample.head), tags: atags, tail: actorSample.tail }),
-      frac ? { classIndex: fracClass(), archetype: fracDefault() } : {})
+      frac ? { classIndex: fracClass(), archetype: fracDefault() } : ladder ? { classIndex: ladderClass(), archetype: ladderDefault() } : {})
     const ctags = meshSample.tags.map((t) => ({ ...t }))
     set(ctags, tObj('StaticMesh', importRef(piece.mesh, piece.fractured ? 'FracturedStaticMesh' : 'StaticMesh')))
     if (frac) {
@@ -547,6 +558,13 @@ export function writePlot(template: Uint8Array, map: EWMap, settings: PlotSettin
       addExport(sampleMesh, nextName('FracturedStaticMeshComponent'), actorRef, serialize({ head, tags: ctags, tail: meshSample.tail }),
         { classIndex: importRef('Engine.FracturedStaticMeshComponent', 'Class', 'Core'), archetype: importRef('XComGame.Default__XComFracLevelActor.FracturedStaticMeshComponent0', 'FracturedStaticMeshComponent') })
       fracCount++
+    } else if (ladder) {
+      const head = Uint8Array.from(meshSample.head)
+      new DataView(head.buffer).setInt32(0, ladderClass(), true)
+      new DataView(head.buffer).setInt32(4, NONE, true)
+      addExport(sampleMesh, nextName('StaticMeshComponent'), actorRef, serialize({ head, tags: ctags, tail: meshSample.tail }),
+        { archetype: importRef('XComGame.Default__XComLadder.StaticMeshComponent0', 'StaticMeshComponent') })
+      ladderCount++
     } else
       addExport(sampleMesh, nextName('StaticMeshComponent'), actorRef, serialize({ head: componentHead(meshSample.head), tags: ctags, tail: meshSample.tail }))
     placed.push(actorRef)
@@ -787,7 +805,7 @@ export function writePlot(template: Uint8Array, map: EWMap, settings: PlotSettin
   const tiles = [Math.round((max[0]! - min[0]!) / TILE), Math.round((max[1]! - min[1]!) / TILE), Math.round((max[2]! - min[2]!) / FLOOR)]
   return {
     bytes,
-    report: `${map.name}: ${pieces.length} pieces, ${[...mics.values()].filter((r) => r > 0).length} stand-in materials, ${doorCount} doors, ${fracCount} breakable walls, ${lightCount} lights, ${map.dropZones.length} drop zones, ${map.buildings.length} buildings (${floorCount} floors)${lm ? `, ${lightmapped} pieces with EW's baked lighting${night ? ' (a night map)' : ''}` : ''}; level volume ${tiles.join(' x ')} tiles; ${(bytes.length / 1024).toFixed(0)} KB`,
+    report: `${map.name}: ${pieces.length} pieces, ${[...mics.values()].filter((r) => r > 0).length} stand-in materials, ${doorCount} doors, ${ladderCount} ladders, ${fracCount} breakable walls, ${lightCount} lights, ${map.dropZones.length} drop zones, ${map.buildings.length} buildings (${floorCount} floors)${lm ? `, ${lightmapped} pieces with EW's baked lighting${night ? ' (a night map)' : ''}` : ''}; level volume ${tiles.join(' x ')} tiles; ${(bytes.length / 1024).toFixed(0)} KB`,
   }
 }
 

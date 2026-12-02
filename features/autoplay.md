@@ -301,3 +301,22 @@ Checked with a Seeker spawned six tiles from the squad with Long War's setup (`s
 number the spawn aid gives none of Long War's abilities, which had made an earlier test say nothing): within two alien turns
 it had a soldier, whose health went 7, 6, 4 over the next turns.
 
+## Report (2026-12-02, the fourteenth run; UFO ladders, started)
+
+`logs/campaign/20261201-2311/`: three game months in 177 minutes, 14 missions, 11 interceptions, no crash, hang or soft
+lock; the Seeker strikes (Strangle 96 times in the log). Its one stalemate, a landed UFO: a Sectoid at height 2 no soldier
+had any way to. **EW's ladders, the UFOs' gravity lifts among them, were placed as plain pieces**: EW's maps carry them as
+`XComLadder` actors (20 on a supply ship, 4 on the Abductor, 14 on the Trainyard), and XCOM 2 has the class nearly as EW's.
+The converter now writes `Ladder=<kind>` and the plot places them as XCOM 2's `XComLadder` (its mesh on the ladder's own
+component, EW's kind), registered with the tile data at the battle's start as the doors are. Checked on the Abductor: the
+four load as XComLadders; **the climb does not connect yet** (a soldier at a ladder's foot finds no way to the roof beside
+its top), and the cheat `ForceRebuildTiles` crashes the game on our plots. Next: the `ladders` aid's top and bottom as XCOM
+2 computes them against the floors there, and XCOM 2's own ladders (mesh, collision) beside EW's. Until the climb works the
+converter's version stays 101, so no download converts anyone's maps again for it.
+The `ladders` aid on the Abductor: XCOM 2 takes ladder 1446's bottom at tile 13 31 0 and its top at 13 30 7 (455 units,
+the UFO's wing, a floor units can enter); a soldier put on the bottom tile still finds no way to the top. So the ladder's
+link is not in the tile data, though the actor is an XComLadder and is registered at the battle's start; the two mesh-less
+ones (1448, 1449, 128 units) are EW's lifts. What XCOM 2 needs to link a ladder is native: next, an XCOM 2 parcel's own
+ladder (how it is placed, its mesh's collision) beside ours, and whether the plot's world data, built in the editor with the
+template, is what has the links.
+

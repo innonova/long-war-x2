@@ -227,6 +227,7 @@ static function string WallToughness(Actor Finder)
 static function int RegisterDoors(Actor Finder)
 {
 	local XComInteractiveLevelActor Door;
+	local XComLadder Ladder;
 	local int n;
 
 	foreach Finder.WorldInfo.AllActors(class'XComInteractiveLevelActor', Door)
@@ -234,6 +235,9 @@ static function int RegisterDoors(Actor Finder)
 		`XWORLD.AddActorTileData(Door);
 		n++;
 	}
+	// (And EW's ladders, XCOM 2's XComLadder in the plot (converter 102): their climb in the tile data the same way.)
+	foreach Finder.WorldInfo.AllActors(class'XComLadder', Ladder)
+		`XWORLD.AddActorTileData(Ladder);
 	return n;
 }
 

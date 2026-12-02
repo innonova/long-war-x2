@@ -824,6 +824,11 @@ function Handle(string Line, out array<string> Out)
 		}
 		Out.AddItem(Look(Args));
 		return;
+	case "ladders":
+		// ladders: each XComLadder's place, kind, height, and its top and bottom as XCOM 2 takes them, with their tiles (a test
+		// aid: EW's ladders placed as XCOM 2's, converter's Ladder=).
+		Ladders(Out);
+		return;
 	case "doorz":
 		// doorz <index (doors)> <dz>: that door raised by dz and added to the tile data again (a test aid: whether its sockets'
 		// height decides XCOM 2's pathing through it closed, the UFOs' alien doors at Z 0).
@@ -2229,6 +2234,26 @@ function string HireAid(int n, optional bool bIfNone)
 	if (!class'LWHiring'.static.Order(n))
 		return "ERR the order failed";
 	return "ok" @ n @ "rookies ordered (§" $ n * class'LWHiring'.static.Cost(S) $ ")";
+}
+
+/** The control port's ladders. */
+function Ladders(out array<string> Out)
+{
+	local XComLadder L;
+	local TTile T, B;
+	local vector Top, Bottom;
+
+	foreach WorldInfo.AllActors(class'XComLadder', L)
+	{
+		Top = L.GetTop();
+		Bottom = L.GetBottom();
+		T = `XWORLD.GetTileCoordinatesFromPosition(Top);
+		B = `XWORLD.GetTileCoordinatesFromPosition(Bottom);
+		Out.AddItem(L.Name @ "at" @ L.Location @ "kind" @ L.nLadderType @ "height" @ L.GetHeight() @ "top" @ L.GetTop() @ "tile" @ T.X @ T.Y @ T.Z
+			@ "bottom" @ L.GetBottom() @ "tile" @ B.X @ B.Y @ B.Z @ "mesh" @ (L.StaticMesh != none ? PathName(L.StaticMesh.StaticMesh) : "none"));
+	}
+	if (Out.Length == 0)
+		Out.AddItem("no ladders");
 }
 
 /** The control port's doorz. */

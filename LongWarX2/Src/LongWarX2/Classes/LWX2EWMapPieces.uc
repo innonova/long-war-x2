@@ -44,6 +44,8 @@ struct LWX2Piece
 	var bool Floor;
 	/** EW casts no live shadow from it (its shadow is baked): the plot's piece casts none (ew-plot.ts); here so the line parses. */
 	var bool NoDynamicShadow;
+	/** EW's ladder (its kind: Ladder, Pipe, a UFO's lift): the plot places it as XCOM 2's XComLadder; here so the line parses. */
+	var name Ladder;
 	var name CoverForce;
 	/** Seen through (EW's windows, foliage, cars) and windows: the plot sets them too. */
 	var bool BlocksSight, Window;
