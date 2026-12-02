@@ -66,6 +66,8 @@ while IFS= read -r line <&3 || [ -n "$line" ]; do
             old="saved_$nm"; d=$(( ${v:-0} - ${!old:-0} )); if [ -n "$v" ] && [ "$d" = "$want" ]; then r="ok ($nm ${!old} -> $v)"; else r="FAIL: $nm ${!old:-?} -> ${v:-?}, not $want"; fails=$((fails+1)); fi ;;
     lwsee)  c="${arg%%|*}"; txt="${arg#*|}"; o=$(tools/test/lw.sh "$c" 2>&1 | grep -v '^>'); if { [[ "$txt" == "~"* ]] && printf '%s' "$o" | grep -qiE -- "${txt#\~}"; } || { [[ "$txt" != "~"* ]] && printf '%s' "$o" | grep -qiF -- "$txt"; }; then r="ok (the game's state: $txt)"; else r="FAIL: '$txt' not in '$c': ${o:0:200}"; fails=$((fails+1)); fi ;;
     lw)     r=$(tools/test/lw.sh "$arg" 2>&1 | tail -1); sleep 1 ;;
+    # (A test aid whose refusal the journey handles itself (the shot's inview, a spawn after it): not a failure.)
+    lwtry)  r=$(tools/test/lw.sh "$arg" 2>&1 | tail -1); case "$r" in ERR*) r="(none: ${r#ERR })";; esac; sleep 1 ;;
     wait)   sleep "$arg"; r="" ;;
     waitfor) wt=${arg% *}; ws=${arg##* }; t0=$(date +%s); r="FAIL: no '$wt' within ${ws}s"
             while [ $(( $(date +%s) - t0 )) -lt "$ws" ]; do st=$(tools/test/lw.sh state 2>/dev/null | tail -1); if [[ "$st" == *"$wt"* ]]; then r="ok after $(( $(date +%s) - t0 ))s ($st)"; break; fi; sleep 5; done

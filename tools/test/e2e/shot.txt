@@ -4,7 +4,7 @@
 # (A soldier with both action points selected first, by Tab as a player does: in a full run the ability-bar journey before
 # this one can leave the selected soldier with one.)
 until state|selected_ap=2|key:Tab|6
-lw inview
+lwtry inview
 # (The move and the pod's reveal shown first: asked at once, the alien was not yet seen, though the shot then went fine.)
 waitfor busy=0 60
 wait 3
